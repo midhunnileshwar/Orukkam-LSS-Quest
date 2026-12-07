@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGame } from '../context/GameContext';
 import { useSound } from '../context/SoundContext';
-import { ArrowRight, BookOpen, GraduationCap, Layers, Trophy } from 'lucide-react';
+import { ArrowRight, BookOpen, Layers, Trophy } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import PortalBrand from '../components/PortalBrand';
 import TeacherAuth from '../components/TeacherAuth';
@@ -65,10 +65,6 @@ export default function Welcome() {
           >
             <PortalBrand />
           </div>
-          <button className="quiet-action" onClick={() => setShowTeacherAuth(true)}>
-            <GraduationCap size={19} />
-            {isEnglish ? 'Teacher access' : 'അധ്യാപക പ്രവേശനം'}
-          </button>
         </header>
         <section className="welcome-hero">
           <div className="hero-copy">
