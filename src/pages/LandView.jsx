@@ -1,3 +1,4 @@
+import { getLevelCount } from '../data/questions';
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -16,7 +17,7 @@ export default function LandView() {
   const isEnglish = medium === 'english';
   const [openingLevel, setOpeningLevel] = useState(null);
 
-  const levels = Array.from({ length: 10 }, (_, i) => {
+  const levels = Array.from({ length: getLevelCount(landId) }, (_, i) => {
     const levelId = i + 1;
     return { id: levelId, status: getLevelStatus(landId, levelId) };
   });
@@ -31,31 +32,31 @@ export default function LandView() {
       bg: 'bg-amber-100',
       accent: 'text-amber-600',
       title: isEnglish ? 'Maths Factory' : 'സംഖ്യാലോകം',
-      pattern: 'radial-gradient(circle, #fbbf24 4px, transparent 4px)',
+      pattern: 'radial-gradient(circle, #fbbf24 1px, transparent 1px)',
     },
     malayalam: {
       bg: 'bg-lime-100',
       accent: 'text-lime-600',
       title: isEnglish ? 'Malayalam Quest' : 'തേന്മൊഴി',
-      pattern: 'radial-gradient(circle, #84cc16 4px, transparent 4px)',
+      pattern: 'radial-gradient(circle, #84cc16 1px, transparent 1px)',
     },
     english: {
       bg: 'bg-indigo-100',
       accent: 'text-indigo-600',
       title: 'English Tent',
-      pattern: 'radial-gradient(circle, #6366f1 4px, transparent 4px)',
+      pattern: 'radial-gradient(circle, #6366f1 1px, transparent 1px)',
     },
     evs: {
       bg: 'bg-emerald-100',
       accent: 'text-emerald-600',
       title: isEnglish ? 'EVS Park' : 'പൂമ്പാറ്റ',
-      pattern: 'radial-gradient(circle, #10b981 4px, transparent 4px)',
+      pattern: 'radial-gradient(circle, #10b981 1px, transparent 1px)',
     },
     gk: {
       bg: 'bg-rose-100',
       accent: 'text-rose-600',
       title: isEnglish ? 'GK Library' : 'ചോദ്യ കുടുക്ക',
-      pattern: 'radial-gradient(circle, #f43f5e 4px, transparent 4px)',
+      pattern: 'radial-gradient(circle, #f43f5e 1px, transparent 1px)',
     },
   }[landId];
 
@@ -80,7 +81,9 @@ export default function LandView() {
   const avatarEmoji = getAvatarEmoji(avatar);
 
   return (
-    <div className={`min-h-screen ${theme.bg} flex flex-col relative overflow-hidden select-none`}>
+    <div
+      className={`subject-trail min-h-screen ${theme.bg} flex flex-col relative overflow-hidden select-none`}
+    >
       {/* Header */}
       <div className="sticky top-0 z-20 bg-white/90 glass-panel m-4 px-4 py-3 shadow-cartoon flex items-center justify-between rounded-full border-4 border-white">
         <div className="flex items-center">
@@ -92,9 +95,7 @@ export default function LandView() {
             <ArrowLeft size={28} className="text-slate-700" />
           </button>
           <h1
-            className={`font-black ${theme.accent} ${
-              landId === 'maths' ? 'text-xl' : 'text-2xl'
-            }`}
+            className={`font-black ${theme.accent} ${landId === 'maths' ? 'text-xl' : 'text-2xl'}`}
           >
             {theme.title}
           </h1>
@@ -109,10 +110,21 @@ export default function LandView() {
         </div>
       </div>
 
+      <div className="trail-banner">
+        <img alt="" src={import.meta.env.BASE_URL + 'worlds/' + landId + '.webp'} />
+        <div>
+          <h2>{isEnglish ? 'Your level path' : 'എന്റെ പഠനപാത'}</h2>
+          {landId === 'english' && <p>{isEnglish ? 'Beyond Fear · 20 quests of 10 questions, then two bonus rounds' : 'Beyond Fear · പത്ത് ചോദ്യങ്ങൾ വീതമുള്ള 20 ക്വസ്റ്റുകൾ, പിന്നെ രണ്ട് ബോണസ് റൗണ്ടുകൾ'}</p>}
+            <p>
+            {levels.filter((level) => level.status === 'completed').length} / {levels.length}{' '}
+            {isEnglish ? 'levels completed' : 'ലെവലുകൾ പൂർത്തിയായി'}
+          </p>
+        </div>
+      </div>
       {/* The Scrollable Path */}
       <div
         className="flex-1 p-4 overflow-y-auto relative"
-        style={{ backgroundImage: theme.pattern, backgroundSize: '32px 32px' }}
+        style={{ backgroundImage: theme.pattern, backgroundSize: '64px 64px' }}
       >
         <svg
           className="absolute top-0 left-0 w-full h-full pointer-events-none opacity-30"
@@ -228,7 +240,11 @@ export default function LandView() {
                 <p className="text-white/90 font-bold text-sm mt-1">
                   {isEnglish
                     ? `${name || 'Learner'} is entering the level!`
-                    : `${name ? `${name} കളിക്കളത്തിലേക്ക് പ്രവേശിക്കുന്നു!` : 'കളിക്കളത്തിലേക്ക് പ്രവേശിക്കുന്നു!'}`}
+                    : `${
+                        name
+                          ? `${name} കളിക്കളത്തിലേക്ക് പ്രവേശിക്കുന്നു!`
+                          : 'കളിക്കളത്തിലേക്ക് പ്രവേശിക്കുന്നു!'
+                      }`}
                 </p>
               </motion.div>
             </motion.div>

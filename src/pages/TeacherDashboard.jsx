@@ -13,7 +13,6 @@ import {
   KeyRound,
   ShieldCheck,
 } from 'lucide-react';
-import { useGame } from '../context/GameContext';
 import {
   clearTeacherSession,
   sanitizeText,
@@ -32,7 +31,7 @@ const SUBJECTS = [
 
 export default function TeacherDashboard() {
   const navigate = useNavigate();
-  const { logout } = useGame();
+
   const [activeTab, setActiveTab] = useState('smart-paste'); // 'smart-paste' | 'magic-sheet' | 'saved'
 
   // Selected subject & level to import into
@@ -217,12 +216,12 @@ Expl: മഹാത്മാ ഗാന്ധിയാണ് രാഷ്ട്ര
 
   const handleLogout = () => {
     clearTeacherSession();
-    logout();
+
     navigate('/');
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-200 font-sans select-none">
+    <div className="teacher-studio min-h-screen bg-slate-900 text-slate-200 font-sans select-none">
       {/* Header */}
       <header className="bg-slate-800 border-b border-slate-700 p-4 flex justify-between items-center shadow-lg sticky top-0 z-30">
         <div className="flex items-center space-x-3">
@@ -230,7 +229,7 @@ Expl: മഹാത്മാ ഗാന്ധിയാണ് രാഷ്ട്ര
             🎓
           </div>
           <div>
-            <h1 className="font-black text-white text-lg">Teacher Control Room</h1>
+            <h1 className="font-black text-white text-lg">Teacher workspace</h1>
             <p className="text-xs text-slate-400 font-medium">
               Orukkam - CM Kids Quest Content Manager
             </p>

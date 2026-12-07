@@ -11,11 +11,11 @@ module.exports = {
         chembakam: ['"Anek Malayalam"', 'Gayathri', 'sans-serif'],
       },
       colors: {
-        'candy-purple': '#d946ef', // Fuchsia 500
+        'candy-purple': '#6352bd', // Fuchsia 500
         'candy-pink': '#ec4899',   // Pink 500
-        'candy-blue': '#3b82f6',   // Blue 500
-        'candy-green': '#22c55e',  // Green 500
-        'candy-yellow': '#eab308', // Yellow 500
+        'candy-blue': '#3766ae',   // Blue 500
+        'candy-green': '#168064',  // Green 500
+        'candy-yellow': '#a66a06', // Yellow 500
         'candy-red': '#ef4444',    // Red 500
         'candy-orange': '#f97316', // Orange 500
         // Specific Lands (Vibrant)
@@ -26,9 +26,9 @@ module.exports = {
         'land-gk': '#f43f5e', // Rose
       },
       boxShadow: {
-        'cartoon': '0 6px 0 0 rgba(0,0,0,0.2)',
+        'cartoon': '0 5px 18px rgba(44,51,87,.10)',
         'cartoon-sm': '0 3px 0 0 rgba(0,0,0,0.2)',
-        'cartoon-lg': '0 10px 0 0 rgba(0,0,0,0.2)',
+        'cartoon-lg': '0 10px 32px rgba(44,51,87,.12)',
       },
       animation: {
         'spin-slow': 'spin 8s linear infinite',

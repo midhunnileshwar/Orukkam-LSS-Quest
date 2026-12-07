@@ -1,3 +1,4 @@
+import { getLevelCount } from '../data/questions';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -104,6 +105,11 @@ export default function QuizGame() {
     const data = getQuestionsForLevel(landId, levelId, medium);
     setLevelData(data);
     setCurrentQuestionIndex(0);
+    setTimeLeft(30);
+    setSelectedOption(null);
+    setResult(null);
+    setTotalXpGained(0);
+    setShowExplanation(false);
     setCompleted(false);
     setMissedQuestions([]);
     setIsMasteryMode(false);
@@ -427,7 +433,7 @@ export default function QuizGame() {
 
   const handleGoToNextLevel = () => {
     const nextLevel = parseInt(levelId) + 1;
-    if (nextLevel <= 10 && !isDaily) {
+    if (nextLevel <= getLevelCount(landId) && !isDaily) {
       navigate(`/quiz/${landId}/${nextLevel}`);
     } else {
       handleReturnNavigation();
@@ -496,7 +502,7 @@ export default function QuizGame() {
   // =========================================================================
   if (energy <= 0) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 sm:p-6 text-white select-none relative overflow-hidden">
+      <div className="quiz-studio min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 sm:p-6 text-white select-none relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-950/40 via-slate-950 to-slate-950 pointer-events-none" />
 
         <motion.div
@@ -635,7 +641,7 @@ export default function QuizGame() {
   // =========================================================================
   if (isMasteryMode && activeMasteryQuestion) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 sm:p-6 text-white select-none relative overflow-hidden">
+      <div className="quiz-studio min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 sm:p-6 text-white select-none relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-indigo-950/40 via-slate-950 to-slate-950 pointer-events-none" />
 
         <motion.div
@@ -738,17 +744,17 @@ export default function QuizGame() {
   // =========================================================================
   if (completed) {
     const nextLevel = parseInt(levelId) + 1;
-    const hasNextLevel = nextLevel <= 10 && !isDaily;
+    const hasNextLevel = nextLevel <= getLevelCount(landId) && !isDaily;
 
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white relative overflow-hidden p-4 sm:p-6 text-center select-none">
+      <div className="quiz-studio min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white relative overflow-hidden p-4 sm:p-6 text-center select-none">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-emerald-950/50 via-slate-950 to-slate-950 pointer-events-none" />
 
         <motion.div
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', bounce: 0.4 }}
-          className="flex flex-col items-center max-w-md w-full relative z-10"
+          className="result-panel flex flex-col items-center max-w-md w-full relative z-10"
         >
           {/* Kid Avatar & Name Celebratory Card */}
           <div className="relative mb-2">
@@ -983,7 +989,7 @@ export default function QuizGame() {
   // Content Missing / Work In Progress
   if (!levelData) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center p-6">
+      <div className="quiz-studio min-h-screen bg-slate-900 flex items-center justify-center p-6">
         <div className="bg-slate-800 p-8 rounded-3xl border-4 border-slate-700 text-white text-xl font-bold text-center max-w-md">
           <p className="text-4xl mb-4">🚧</p>
           <p className="mb-2">{isEnglish ? 'Questions preparing...' : 'ചോദ്യങ്ങൾ തയ്യാറാകുന്നു...'}</p>
@@ -1005,7 +1011,7 @@ export default function QuizGame() {
 
   if (!currentQuestion) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white font-black text-2xl animate-pulse">
+      <div className="quiz-studio min-h-screen bg-slate-900 flex items-center justify-center text-white font-black text-2xl animate-pulse">
         {isEnglish ? 'Loading Question...' : 'ചോദ്യം ഒരുങ്ങുന്നു...'}
       </div>
     );
@@ -1015,7 +1021,7 @@ export default function QuizGame() {
   // NORMAL QUIZ GAME VIEW
   // =========================================================================
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col items-center relative overflow-hidden select-none">
+    <div className="quiz-studio min-h-screen bg-slate-900 flex flex-col items-center relative overflow-hidden select-none">
       <div
         className="absolute inset-0 opacity-10"
         style={{
@@ -1109,12 +1115,7 @@ export default function QuizGame() {
           )}
         </AnimatePresence>
 
-        <div className="bg-slate-800 border-[6px] border-slate-600 rounded-[2rem] p-6 mb-6 shadow-2xl relative overflow-hidden transform rotate-0.5">
-          <div className="absolute top-3 left-3 w-3 h-3 bg-slate-500 rounded-full shadow-inner border border-slate-700"></div>
-          <div className="absolute top-3 right-3 w-3 h-3 bg-slate-500 rounded-full shadow-inner border border-slate-700"></div>
-          <div className="absolute bottom-3 left-3 w-3 h-3 bg-slate-500 rounded-full shadow-inner border border-slate-700"></div>
-          <div className="absolute bottom-3 right-3 w-3 h-3 bg-slate-500 rounded-full shadow-inner border border-slate-700"></div>
-
+        <div className="prompt-sheet">
           <div className="flex justify-between items-center mb-2">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
               {levelData.title || `Level ${levelId}`}
@@ -1128,7 +1129,7 @@ export default function QuizGame() {
             </button>
           </div>
 
-          <h2 className="text-xl sm:text-2xl font-black text-candy-green text-center leading-relaxed drop-shadow-sm font-chembakam my-2">
+          <h2 className="text-xl sm:text-2xl font-black text-slate-800 text-center leading-relaxed drop-shadow-sm font-chembakam my-2">
             {currentQuestion.instruction || currentQuestion.title || currentQuestion.text}
           </h2>
         </div>

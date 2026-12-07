@@ -1,16 +1,6 @@
+import { getLevelCount } from '../data/questions';
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { auth, db, googleProvider } from '../services/firebase';
-import {
-  signInWithPopup,
-  onAuthStateChanged,
-  signOut
-} from "firebase/auth";
-import {
-  doc,
-  updateDoc,
-  onSnapshot
-} from "firebase/firestore";
-import { sanitizeText, checkRateLimit } from '../utils/security';
+import { sanitizeText } from '../utils/security';
 import { subscribeToContentUpdates } from '../services/contentSync';
 
 const GameContext = createContext();
@@ -30,7 +20,16 @@ const STORAGE_KEY = 'orukkam_game_state';
 const getLocalState = () => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? JSON.parse(saved) : null;
+    if (!saved) return null;
+    const state = JSON.parse(saved);
+    const oldLevels = state?.progress?.english;
+    if (oldLevels && !state.englishQuestVersion && oldLevels[1] === 'completed') {
+      const english = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [i + 1, 'completed']));
+      english[21] = oldLevels[2] === 'completed' ? 'completed' : 'current';
+      english[22] = oldLevels[3] === 'completed' ? 'completed' : english[21] === 'completed' ? 'current' : 'locked';
+      state.progress = { ...state.progress, english };
+    }
+    return state;
   } catch {
     return null;
   }
@@ -38,9 +37,6 @@ const getLocalState = () => {
 
 export const GameProvider = ({ children }) => {
   const localData = getLocalState() || {};
-
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
 
   // Student Identity & Device Registration
   const [isRegistered, setIsRegistered] = useState(Boolean(localData.isRegistered));
@@ -79,6 +75,7 @@ export const GameProvider = ({ children }) => {
   useEffect(() => {
     try {
       const stateToSave = {
+        englishQuestVersion: 2,
         isRegistered,
         name,
         parentName,
@@ -96,147 +93,6 @@ export const GameProvider = ({ children }) => {
     }
   }, [isRegistered, name, parentName, parentConsent, medium, xp, energy, avatar, progress]);
 
-  // Auth & Cloud Sync (Only for verified Parents/Teachers)
-  useEffect(() => {
-    let unsubscribeAuth;
-    const safetyTimeout = setTimeout(() => {
-      setLoading(false);
-    }, 2000);
-
-    try {
-      if (!auth) {
-        setLoading(false);
-        return;
-      }
-
-      unsubscribeAuth = onAuthStateChanged(auth, async (currentUser) => {
-        clearTimeout(safetyTimeout);
-        if (currentUser && db) {
-          const userRef = doc(db, 'users', currentUser.uid);
-
-          const unsubscribeSnapshot = onSnapshot(
-            userRef,
-            (docSnap) => {
-              if (docSnap.exists()) {
-                const data = docSnap.data();
-                setUser({ ...currentUser, ...data });
-                if (data.parentName) setParentName(data.parentName);
-                if (data.medium) setMedium(data.medium);
-                if (typeof data.xp === 'number' && data.xp > xp) setXp(data.xp);
-                if (typeof data.energy === 'number') setEnergy(data.energy);
-                if (data.avatar) setAvatar(data.avatar);
-                if (data.progress) setProgress(data.progress);
-              } else {
-                setUser({ ...currentUser, isNew: true });
-              }
-              setLoading(false);
-            },
-            (error) => {
-              console.warn('Firestore snapshot notice:', error.message);
-              setLoading(false);
-            }
-          );
-
-          return () => unsubscribeSnapshot();
-        } else {
-          setUser(null);
-          setLoading(false);
-        }
-      });
-    } catch (error) {
-      console.warn('Auth initialization notice:', error.message);
-      clearTimeout(safetyTimeout);
-      setLoading(false);
-    }
-
-    return () => {
-      if (unsubscribeAuth) unsubscribeAuth();
-      clearTimeout(safetyTimeout);
-    };
-  }, []);
-
-  // --- Auth Actions ---
-
-  const loginWithGoogle = async () => {
-    try {
-      if (!auth || !googleProvider) throw new Error('Auth unavailable');
-      const result = await signInWithPopup(auth, googleProvider);
-      return { success: true, user: result.user };
-    } catch (error) {
-      if (error.code === 'auth/popup-blocked' || error.message.includes('Cross-Origin')) {
-        try {
-          const { signInWithRedirect } = await import('firebase/auth');
-          await signInWithRedirect(auth, googleProvider);
-          return { success: true, pendingRedirect: true };
-        } catch (redirectErr) {
-          return { success: false, message: redirectErr.message };
-        }
-      }
-      return { success: false, message: error.message };
-    }
-  };
-
-  const playAsGuest = async () => {
-    try {
-      if (auth) {
-        const { signInAnonymously } = await import('firebase/auth');
-        const result = await signInAnonymously(auth);
-        return { success: true, user: result.user };
-      }
-    } catch {
-      // Guest local fallback
-    }
-    const mockGuest = { uid: 'guest-' + Date.now(), isAnonymous: true, isNew: false };
-    setUser(mockGuest);
-    return { success: true, user: mockGuest };
-  };
-
-  const registerWithEmail = async (email, password) => {
-    try {
-      const { createUserWithEmailAndPassword } = await import('firebase/auth');
-      const result = await createUserWithEmailAndPassword(auth, email, password);
-      return { success: true, user: result.user };
-    } catch (error) {
-      return { success: false, message: error.message };
-    }
-  };
-
-  const loginWithEmail = async (email, password) => {
-    try {
-      const { signInWithEmailAndPassword } = await import('firebase/auth');
-      const result = await signInWithEmailAndPassword(auth, email, password);
-      return { success: true, user: result.user };
-    } catch (error) {
-      return { success: false, message: error.message };
-    }
-  };
-
-  // Logout clears session and resets device game data
-  const logout = async () => {
-    try {
-      if (auth) await signOut(auth);
-    } catch {
-      // ignore
-    }
-    // Clear device state on explicit user logout
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // ignore
-    }
-
-    setUser(null);
-    setIsRegistered(false);
-    setName('');
-    setParentName('');
-    setParentConsent(false);
-    setMedium('malayalam');
-    setXp(0);
-    setEnergy(5);
-    setAvatar('tiger');
-    setProgress(DEFAULT_PROGRESS);
-  };
-
   // Save profile and lock in device registration
   const saveProfile = async (profileData) => {
     setIsRegistered(true);
@@ -252,6 +108,7 @@ export const GameProvider = ({ children }) => {
     // Save strictly to local device storage only (DPDP compliant - Zero remote data collection)
     try {
       const updated = {
+        englishQuestVersion: 2,
         isRegistered: true,
         name: cleanName,
         parentName: cleanParentName,
@@ -269,32 +126,15 @@ export const GameProvider = ({ children }) => {
     }
   };
 
-  const updateGameState = async (updates) => {
-    // Rate limit cloud writes (prevent high frequency API spam)
-    if (!checkRateLimit('firestore_sync', 2, 1000)) {
-      return;
-    }
-    if (auth?.currentUser?.uid && db) {
-      try {
-        const userRef = doc(db, 'users', auth.currentUser.uid);
-        await updateDoc(userRef, updates);
-      } catch {
-        // Fallback local
-      }
-    }
-  };
-
   const addXp = (amount) => {
     const newXp = xp + amount;
     setXp(newXp);
-    updateGameState({ xp: newXp });
   };
 
   // Energy mechanics: deduct 1 energy on wrong answer
   const loseEnergy = () => {
     setEnergy((prev) => {
       const next = Math.max(0, prev - 1);
-      updateGameState({ energy: next });
       return next;
     });
   };
@@ -302,7 +142,6 @@ export const GameProvider = ({ children }) => {
   // Energy mechanics: refill to maximum 5
   const refillEnergy = () => {
     setEnergy(5);
-    updateGameState({ energy: 5 });
   };
 
   const completeLevel = (landId, levelId) => {
@@ -315,7 +154,7 @@ export const GameProvider = ({ children }) => {
     currentLandProgress[levelId] = 'completed';
 
     const nextLevel = parseInt(levelId) + 1;
-    if (currentLandProgress[nextLevel] !== 'completed') {
+    if (nextLevel <= getLevelCount(landId) && currentLandProgress[nextLevel] !== 'completed') {
       currentLandProgress[nextLevel] = 'current';
     }
 
@@ -325,7 +164,6 @@ export const GameProvider = ({ children }) => {
     };
 
     setProgress(newProgress);
-    updateGameState({ progress: newProgress });
     addXp(50);
   };
 
@@ -346,7 +184,6 @@ export const GameProvider = ({ children }) => {
     };
 
     setProgress(newProgress);
-    updateGameState({ progress: newProgress });
   };
 
   const getLevelStatus = (landId, levelId) => {
@@ -357,8 +194,6 @@ export const GameProvider = ({ children }) => {
   return (
     <GameContext.Provider
       value={{
-        user,
-        loading,
         isRegistered,
         name,
         setName,
@@ -384,15 +219,10 @@ export const GameProvider = ({ children }) => {
         completeLevel,
         updateLevelStatus,
         getLevelStatus,
-        loginWithGoogle,
-        playAsGuest,
-        registerWithEmail,
-        loginWithEmail,
-        logout,
         saveProfile,
       }}
     >
-      {!loading && children}
+      {children}
     </GameContext.Provider>
   );
 };

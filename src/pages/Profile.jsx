@@ -1,13 +1,13 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, LogOut, Award, BookOpen } from 'lucide-react';
+import { ArrowLeft, Check, Award, BookOpen } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { useSound } from '../context/SoundContext';
 import { AVATAR_LIST, AVATAR_MAP, getAvatarName } from '../data/avatars';
 
 export default function Profile() {
   const navigate = useNavigate();
-  const { xp, avatar, saveProfile, name, medium, logout } = useGame();
+  const { xp, avatar, saveProfile, name, medium } = useGame();
   const { playSound, speakMalayalam, speakUKEnglish } = useSound();
 
   const isEnglish = medium === 'english';
@@ -28,10 +28,6 @@ export default function Profile() {
     }
   };
 
-  const handleLogout = () => {
-    logout();
-    navigate('/');
-  };
 
   const getRank = (xpPoints) => {
     if (isEnglish) {
@@ -47,7 +43,7 @@ export default function Profile() {
   };
 
   return (
-    <div className="min-h-screen bg-candy-purple/10 flex flex-col p-4 sm:p-6 overflow-y-auto">
+    <div className="learner-profile min-h-screen bg-candy-purple/10 flex flex-col p-4 sm:p-6 overflow-y-auto">
       <div className="w-full flex justify-between items-center mb-6">
         <button
           onClick={() => navigate('/map')}
@@ -184,13 +180,7 @@ export default function Profile() {
         })}
       </div>
 
-      <button
-        onClick={handleLogout}
-        className="w-full bg-candy-red hover:bg-candy-red/90 text-white font-black py-4 rounded-2xl shadow-cartoon flex items-center justify-center space-x-2 border-4 border-white active:translate-y-1 transition-all mb-8"
-      >
-        <LogOut size={22} />
-        <span className="text-lg">{isEnglish ? 'Log Out' : 'പുറത്തുകടക്കുക (Log Out)'}</span>
-      </button>
+
     </div>
   );
 }

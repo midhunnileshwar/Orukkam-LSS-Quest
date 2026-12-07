@@ -5,7 +5,6 @@ import LandView from './pages/LandView';
 import QuizGame from './pages/QuizGame';
 import Profile from './pages/Profile';
 import Welcome from './pages/Welcome';
-import ProfileSetup from './pages/ProfileSetup';
 import TeacherDashboard from './pages/TeacherDashboard';
 import TeacherRouteGuard from './components/TeacherRouteGuard';
 import { initContentProtection } from './utils/security';
@@ -36,7 +35,6 @@ function AppContent() {
       <div className="min-h-screen bg-orukkam-green/10 text-slate-900 font-sans select-none">
         <Routes>
           <Route path="/" element={<Welcome />} />
-          <Route path="/setup" element={<ProfileSetup />} />
           <Route
             path="/teacher-dashboard"
             element={

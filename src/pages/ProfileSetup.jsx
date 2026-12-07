@@ -135,7 +135,7 @@ export default function ProfileSetup() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 flex flex-col items-center justify-center p-4 sm:p-6 text-white overflow-y-auto relative select-none">
+    <div className="setup-studio min-h-screen bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 flex flex-col items-center justify-center p-4 sm:p-6 text-white overflow-y-auto relative select-none">
       <div className="absolute top-0 left-0 w-full h-full overflow-hidden opacity-15 pointer-events-none">
         <div className="absolute top-8 left-8 text-8xl">✨</div>
         <div className="absolute bottom-8 right-8 text-8xl">🌟</div>
@@ -148,6 +148,7 @@ export default function ProfileSetup() {
         exit={{ x: -150, opacity: 0 }}
         className="w-full max-w-lg z-10 my-4"
       >
+        <div className="setup-steps" aria-label={isEnglish ? 'Setup progress' : 'ഘട്ടങ്ങൾ'}>{[1,2,3,4].map(n => <span key={n} className={n <= step ? 'filled' : ''}/>)}</div>
         {/* --- STEP 1: CHOOSE MEDIUM OF LEARNING --- */}
         {step === 1 && (
           <div className="bg-slate-900/90 backdrop-blur-md rounded-3xl p-6 sm:p-8 border-4 border-white/20 shadow-2xl text-center">

@@ -459,12 +459,11 @@ export const QUESTIONS_DATA = {
   },
 
   english: {
-    1: {
-      title: 'Unit 1: Beyond Fear (Multi-Format Discourses & Logic)',
-      titleEn: 'Unit 1: Beyond Fear (Multi-Format Discourses & Logic)',
-      questions: ENGLISH_UNIT_1_LEVEL_1_QUESTIONS,
-    },
-    2: {
+    ...Object.fromEntries(Array.from({ length: 20 }, (_, index) => {
+      const title = `Beyond Fear · Quest ${index + 1}`;
+      return [index + 1, { title, titleEn: title, questions: ENGLISH_UNIT_1_LEVEL_1_QUESTIONS.slice(index * 10, (index + 1) * 10) }];
+    })),
+    21: {
       title: 'Grammar & Articles',
       titleEn: 'Grammar & Articles',
       questions: [
@@ -512,7 +511,7 @@ export const QUESTIONS_DATA = {
         },
       ],
     },
-    3: {
+    22: {
       title: 'Rhyming & Riddle Fun',
       titleEn: 'Rhyming & Riddle Fun',
       questions: [
@@ -939,3 +938,5 @@ export const getQuestionsForLevel = (landId, levelId, medium = 'malayalam') => {
 
   return null;
 };
+
+export const getLevelCount = landId => landId === 'english' ? Object.keys(QUESTIONS_DATA.english).length : 10;
