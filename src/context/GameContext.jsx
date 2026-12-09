@@ -127,8 +127,7 @@ export const GameProvider = ({ children }) => {
   };
 
   const addXp = (amount) => {
-    const newXp = xp + amount;
-    setXp(newXp);
+    setXp(previous => previous + amount);
   };
 
   // Energy mechanics: deduct 1 energy on wrong answer
