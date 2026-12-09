@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import EnglishCamp from '../components/EnglishCamp';
 import LevelNode from '../components/LevelNode';
 import { useGame } from '../context/GameContext';
 import { useSound } from '../context/SoundContext';
@@ -78,6 +79,13 @@ export default function LandView() {
     }, 1100);
   };
 
+  if (landId === 'english') {
+    return <EnglishCamp levels={levels} english={isEnglish} onBack={() => navigate('/map')} onPlay={id => {
+      playSound('doorOpen');
+      navigate('/quiz/english/' + id);
+    }}/>;
+  }
+
   const avatarEmoji = getAvatarEmoji(avatar);
 
   return (
@@ -114,7 +122,6 @@ export default function LandView() {
         <img alt="" src={import.meta.env.BASE_URL + 'worlds/' + landId + '.webp'} />
         <div>
           <h2>{isEnglish ? 'Your level path' : 'എന്റെ പഠനപാത'}</h2>
-          {landId === 'english' && <p>{isEnglish ? 'Beyond Fear · 20 quests of 10 questions, then two bonus rounds' : 'Beyond Fear · പത്ത് ചോദ്യങ്ങൾ വീതമുള്ള 20 ക്വസ്റ്റുകൾ, പിന്നെ രണ്ട് ബോണസ് റൗണ്ടുകൾ'}</p>}
             <p>
             {levels.filter((level) => level.status === 'completed').length} / {levels.length}{' '}
             {isEnglish ? 'levels completed' : 'ലെവലുകൾ പൂർത്തിയായി'}

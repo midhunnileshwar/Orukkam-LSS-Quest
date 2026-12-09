@@ -1,7 +1,7 @@
 /**
  * Unit 1: Beyond Fear (Kerala Class 4 LSS English Curriculum)
  * Complete 200-Question Multi-Format Interactive Question Engine
- * Contains all 20 Types (10 questions each = 200 total), fully interleaved & mixed.
+ * Contains all 20 Types (10 questions each = 200 total), arranged in five difficulty bands.
  */
 
 // Helper to interleave arrays round-robin so user gets a varied game type on every question
@@ -2079,28 +2079,17 @@ const TYPE_20_DIALOGUE_STICKER = [
 ];
 
 // -------------------------------------------------------------
-// MASTER INTERLEAVED & MIXED ARRAY (ALL 200 QUESTIONS)
-// Alternated so every single question is a completely different game style
-// -------------------------------------------------------------
-export const ENGLISH_UNIT_1_LEVEL_1_QUESTIONS = interleaveTypes(
-  TYPE_1_DRAG_AND_DROP,        // 1: drag_and_drop
-  TYPE_5_SPOT_ERROR,          // 2: spot_the_error
-  TYPE_10_SYLLABLE_CLAPS,     // 3: syllable_claps
-  TYPE_2_SEQUENCE_BUILDER,    // 4: sequence_builder
-  TYPE_6_WORD_SCRAMBLE,       // 5: word_scramble
-  TYPE_16_TRUE_FALSE,         // 6: true_false_swipe
-  TYPE_7_ODD_ONE_OUT,         // 7: odd_one_out
-  TYPE_8_WORD_MAGNETS,        // 8: word_magnets
-  TYPE_12_PUNCTUATION,        // 9: mcq
-  TYPE_17_CONVERSATION,       // 10: conversation_branching
-  TYPE_9_MISSING_LETTER,      // 11: missing_letter
-  TYPE_3_MATCH_THE_FOLLOWING, // 12: match_the_following
-  TYPE_13_PRONOUN_SWAP,       // 13: mcq
-  TYPE_18_EMOTION_SLIDER,     // 14: emotion_slider
-  TYPE_14_SENTENCE_EXPANDING, // 15: word_magnets
-  TYPE_19_STORY_MAZE,         // 16: conversation_branching
-  TYPE_15_TRAIN_SORTER,       // 17: mcq
-  TYPE_11_RHYME_CONNECT,      // 18: rhyme_connect
-  TYPE_20_DIALOGUE_STICKER,   // 19: conversation_branching
-  TYPE_4_MCQ                  // 20: mcq
-);
+// Each band spans four ten-question quests. Alternate activities within the band
+// so children practise several skills before moving on to more demanding tasks.
+export const ENGLISH_UNIT_1_LEVEL_1_QUESTIONS = [
+  // Quests 1–4: listen to words, recognise spellings and classify familiar words.
+  ...interleaveTypes(TYPE_10_SYLLABLE_CLAPS, TYPE_9_MISSING_LETTER, TYPE_7_ODD_ONE_OUT, TYPE_12_PUNCTUATION),
+  // Quests 5–8: recognise rhymes, pronouns, story facts and feelings.
+  ...interleaveTypes(TYPE_11_RHYME_CONNECT, TYPE_13_PRONOUN_SWAP, TYPE_16_TRUE_FALSE, TYPE_18_EMOTION_SLIDER),
+  // Quests 9–12: reconstruct words and interpret dialogue in context.
+  ...interleaveTypes(TYPE_6_WORD_SCRAMBLE, TYPE_20_DIALOGUE_STICKER, TYPE_17_CONVERSATION, TYPE_19_STORY_MAZE),
+  // Quests 13–16: edit sentences, transform statements and explain story details.
+  ...interleaveTypes(TYPE_5_SPOT_ERROR, TYPE_15_TRAIN_SORTER, TYPE_8_WORD_MAGNETS, TYPE_4_MCQ),
+  // Quests 17–20: make multiple matches, expand sentences and sequence events.
+  ...interleaveTypes(TYPE_3_MATCH_THE_FOLLOWING, TYPE_14_SENTENCE_EXPANDING, TYPE_1_DRAG_AND_DROP, TYPE_2_SEQUENCE_BUILDER),
+];
