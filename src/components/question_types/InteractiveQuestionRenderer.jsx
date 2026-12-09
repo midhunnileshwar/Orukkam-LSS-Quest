@@ -15,6 +15,7 @@ import StandardMcqView from './StandardMcqView';
 
 export default function InteractiveQuestionRenderer({
   question,
+  isEnglish,
   selectedOption,
   result,
   onAnswer,
@@ -56,7 +57,7 @@ export default function InteractiveQuestionRenderer({
       return <SyllableClapsView question={question} onAnswer={onAnswer} disabled={disabled} />;
 
     case 'true_false_swipe':
-      return <TrueFalseSwipeView question={question} onAnswer={onAnswer} disabled={disabled} />;
+      return <TrueFalseSwipeView isEnglish={isEnglish} question={question} onAnswer={onAnswer} disabled={disabled} />;
 
     case 'conversation_branching':
     case 'story_maze':

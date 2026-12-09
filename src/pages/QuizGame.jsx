@@ -37,9 +37,8 @@ export default function QuizGame() {
   } = useGame();
   const { playSound, speakUKEnglish, speakMalayalam } = useSound();
 
-  const isEnglish = medium === 'english';
-  const isEnglishTent = landId === 'english';
-  const useUKAudio = isEnglish || isEnglishTent;
+  const quizMedium = landId === 'english' ? 'english' : medium;
+  const isEnglish = quizMedium === 'english';
 
   const [levelData, setLevelData] = useState(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -88,7 +87,7 @@ export default function QuizGame() {
   }, [lastContentUpdate, landId, levelId]);
 
   const handleReloadNewQuestions = () => {
-    const data = getQuestionsForLevel(landId, levelId, medium);
+    const data = getQuestionsForLevel(landId, levelId, quizMedium);
     if (data) {
       setLevelData(data);
       setCurrentQuestionIndex(0);
@@ -102,7 +101,7 @@ export default function QuizGame() {
   };
 
   useEffect(() => {
-    const data = getQuestionsForLevel(landId, levelId, medium);
+    const data = getQuestionsForLevel(landId, levelId, quizMedium);
     setLevelData(data);
     setCurrentQuestionIndex(0);
     setTimeLeft(30);
@@ -116,7 +115,7 @@ export default function QuizGame() {
     setMasteryIndex(0);
     setRecoveryIndex(0);
     setRecoveredCount(0);
-  }, [landId, levelId, medium]);
+  }, [landId, levelId, quizMedium]);
 
   // Timer Countdown
   useEffect(() => {
@@ -156,7 +155,7 @@ export default function QuizGame() {
       currentQuestion.sentence ||
       currentQuestion.clue ||
       '';
-    if (useUKAudio) {
+    if (isEnglish) {
       speakUKEnglish(textToRead);
     } else {
       speakMalayalam(textToRead);
@@ -176,7 +175,7 @@ export default function QuizGame() {
       });
     }
 
-    if (useUKAudio) {
+    if (isEnglish) {
       speakUKEnglish('Time is up! Let us see the right answer.');
     } else {
       speakMalayalam('സമയം കഴിഞ്ഞു! ഉത്തരം ശ്രദ്ധിക്കൂ.');
@@ -214,7 +213,7 @@ export default function QuizGame() {
       setFastAnswerBonus(isFast);
       addXp(xpAmount);
 
-      if (useUKAudio) {
+      if (isEnglish) {
         const ukPraises = [
           'Splendid! Well done!',
           'Brilliant! That is correct!',
@@ -258,7 +257,7 @@ export default function QuizGame() {
         playSound('wrong');
         loseEnergy();
 
-        if (useUKAudio) {
+        if (isEnglish) {
           speakUKEnglish('Never mind! Let us check the correct answer.');
         } else {
           speakMalayalam('സാരമില്ല! നമുക്ക് ശരിയായ ഉത്തരം നോക്കാം.');
@@ -288,7 +287,7 @@ export default function QuizGame() {
         setIsMasteryMode(true);
         setMasteryIndex(0);
         setMasterySelectedOption(null);
-        if (useUKAudio) {
+        if (isEnglish) {
           speakUKEnglish(
             'You must answer all questions correctly to complete this level! Let us solve the remaining questions.'
           );
@@ -315,7 +314,7 @@ export default function QuizGame() {
       colors: ['#ffd700', '#ff00ff', '#00ffff', '#00ff00'],
     });
 
-    if (useUKAudio) {
+    if (isEnglish) {
       speakUKEnglish(
         `Congratulations ${name || 'champion'}! You have answered all questions correctly and completed this level!`
       );
@@ -391,7 +390,7 @@ export default function QuizGame() {
         origin: { y: 0.5 },
       });
 
-      if (useUKAudio) {
+      if (isEnglish) {
         speakUKEnglish('Spot on! Correct answer!');
       } else {
         speakMalayalam('മിടുക്കൻ! ശരിയായ ഉത്തരം!');
@@ -412,7 +411,7 @@ export default function QuizGame() {
       }, 1500);
     } else {
       playSound('wrong');
-      if (useUKAudio) {
+      if (isEnglish) {
         speakUKEnglish('Not quite. Review the hint and try again!');
       } else {
         speakMalayalam('ശ്രദ്ധിക്കൂ! സഹായക്കുറിപ്പ് നോക്കി ഒന്നുകൂടി ശ്രമിക്കൂ.');
@@ -461,7 +460,7 @@ export default function QuizGame() {
       const nextRecovered = recoveredCount + 1;
       setRecoveredCount(nextRecovered);
 
-      if (useUKAudio) {
+      if (isEnglish) {
         speakUKEnglish('Energy recharged!');
       } else {
         speakMalayalam('മിടുക്കൻ! ഊർജ്ജം വീണ്ടെടുത്തു!');
@@ -484,7 +483,7 @@ export default function QuizGame() {
       }, 1500);
     } else {
       playSound('wrong');
-      if (useUKAudio) {
+      if (isEnglish) {
         speakUKEnglish('Review the hint and try again.');
       } else {
         speakMalayalam('സഹായക്കുറിപ്പ് നോക്കി ഒന്നുകൂടി ശ്രമിക്കൂ.');
@@ -502,7 +501,7 @@ export default function QuizGame() {
   // =========================================================================
   if (energy <= 0) {
     return (
-      <div className="quiz-studio min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 sm:p-6 text-white select-none relative overflow-hidden">
+      <div lang={isEnglish ? 'en' : 'ml'} className="quiz-studio min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 sm:p-6 text-white select-none relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-950/40 via-slate-950 to-slate-950 pointer-events-none" />
 
         <motion.div
@@ -600,6 +599,7 @@ export default function QuizGame() {
               ) : (
                 <div className="w-full">
                   <InteractiveQuestionRenderer
+                    isEnglish={isEnglish}
                     key={activeRecoveryQuestion.id}
                     question={activeRecoveryQuestion}
                     onAnswer={(isCorrect) => handleRecoveryAnswer(isCorrect)}
@@ -641,7 +641,7 @@ export default function QuizGame() {
   // =========================================================================
   if (isMasteryMode && activeMasteryQuestion) {
     return (
-      <div className="quiz-studio min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 sm:p-6 text-white select-none relative overflow-hidden">
+      <div lang={isEnglish ? 'en' : 'ml'} className="quiz-studio min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 sm:p-6 text-white select-none relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-indigo-950/40 via-slate-950 to-slate-950 pointer-events-none" />
 
         <motion.div
@@ -719,6 +719,7 @@ export default function QuizGame() {
             ) : (
               <div className="w-full">
                 <InteractiveQuestionRenderer
+                  isEnglish={isEnglish}
                   key={activeMasteryQuestion.id}
                   question={activeMasteryQuestion}
                   onAnswer={(isCorrect) => handleMasteryAnswer(isCorrect)}
@@ -747,7 +748,7 @@ export default function QuizGame() {
     const hasNextLevel = nextLevel <= getLevelCount(landId) && !isDaily;
 
     return (
-      <div className="quiz-studio min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white relative overflow-hidden p-4 sm:p-6 text-center select-none">
+      <div lang={isEnglish ? 'en' : 'ml'} className="quiz-studio min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white relative overflow-hidden p-4 sm:p-6 text-center select-none">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-emerald-950/50 via-slate-950 to-slate-950 pointer-events-none" />
 
         <motion.div
@@ -989,7 +990,7 @@ export default function QuizGame() {
   // Content Missing / Work In Progress
   if (!levelData) {
     return (
-      <div className="quiz-studio min-h-screen bg-slate-900 flex items-center justify-center p-6">
+      <div lang={isEnglish ? 'en' : 'ml'} className="quiz-studio min-h-screen bg-slate-900 flex items-center justify-center p-6">
         <div className="bg-slate-800 p-8 rounded-3xl border-4 border-slate-700 text-white text-xl font-bold text-center max-w-md">
           <p className="text-4xl mb-4">🚧</p>
           <p className="mb-2">{isEnglish ? 'Questions preparing...' : 'ചോദ്യങ്ങൾ തയ്യാറാകുന്നു...'}</p>
@@ -1011,7 +1012,7 @@ export default function QuizGame() {
 
   if (!currentQuestion) {
     return (
-      <div className="quiz-studio min-h-screen bg-slate-900 flex items-center justify-center text-white font-black text-2xl animate-pulse">
+      <div lang={isEnglish ? 'en' : 'ml'} className="quiz-studio min-h-screen bg-slate-900 flex items-center justify-center text-white font-black text-2xl animate-pulse">
         {isEnglish ? 'Loading Question...' : 'ചോദ്യം ഒരുങ്ങുന്നു...'}
       </div>
     );
@@ -1021,7 +1022,7 @@ export default function QuizGame() {
   // NORMAL QUIZ GAME VIEW
   // =========================================================================
   return (
-    <div className="quiz-studio min-h-screen bg-slate-900 flex flex-col items-center relative overflow-hidden select-none">
+    <div lang={isEnglish ? 'en' : 'ml'} className="quiz-studio min-h-screen bg-slate-900 flex flex-col items-center relative overflow-hidden select-none">
       <div
         className="absolute inset-0 opacity-10"
         style={{
@@ -1137,6 +1138,7 @@ export default function QuizGame() {
         {/* Dynamic Multi-Format Interactive Question Engine */}
         <div className="w-full relative">
           <InteractiveQuestionRenderer
+            isEnglish={isEnglish}
             key={currentQuestion.id}
             question={currentQuestion}
             selectedOption={selectedOption}

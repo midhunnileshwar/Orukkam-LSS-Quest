@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
 import { Check, X } from 'lucide-react';
 
-export default function TrueFalseSwipeView({ question, onAnswer, disabled }) {
+export default function TrueFalseSwipeView({ question, onAnswer, disabled, isEnglish }) {
   const [answered, setAnswered] = useState(null);
 
   const x = useMotionValue(0);
@@ -84,7 +84,7 @@ export default function TrueFalseSwipeView({ question, onAnswer, disabled }) {
           }`}
         >
           <X size={22} />
-          <span>FALSE (തെറ്റ്)</span>
+          <span>{isEnglish ? 'FALSE' : 'FALSE (തെറ്റ്)'}</span>
         </motion.button>
 
         <motion.button
@@ -102,7 +102,7 @@ export default function TrueFalseSwipeView({ question, onAnswer, disabled }) {
           }`}
         >
           <Check size={22} />
-          <span>TRUE (ശരി)</span>
+          <span>{isEnglish ? 'TRUE' : 'TRUE (ശരി)'}</span>
         </motion.button>
       </div>
     </div>

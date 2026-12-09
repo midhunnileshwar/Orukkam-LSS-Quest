@@ -80,7 +80,7 @@ export default function LandView() {
   };
 
   if (landId === 'english') {
-    return <EnglishCamp levels={levels} english={isEnglish} onBack={() => navigate('/map')} onPlay={id => {
+    return <EnglishCamp levels={levels} onBack={() => navigate('/map')} onPlay={id => {
       playSound('doorOpen');
       navigate('/quiz/english/' + id);
     }}/>;
