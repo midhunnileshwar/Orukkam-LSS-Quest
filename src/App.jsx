@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { MemoryRouter as Router, Routes, Route } from 'react-router-dom';
+import ReleaseNotice from './components/ReleaseNotice';
 import HomeMap from './pages/HomeMap';
 import LandView from './pages/LandView';
 import QuizGame from './pages/QuizGame';
@@ -33,6 +34,7 @@ function AppContent() {
   return (
     <Router initialEntries={['/']}>
       <div className="min-h-screen bg-orukkam-green/10 text-slate-900 font-sans select-none">
+        <ReleaseNotice />
         <Routes>
           <Route path="/" element={<Welcome />} />
           <Route

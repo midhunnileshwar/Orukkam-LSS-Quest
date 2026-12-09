@@ -1,9 +1,18 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { randomBytes } from 'crypto';
+
+const release = process.env.GITHUB_SHA || randomBytes(20).toString('hex');
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command }) => ({
-  plugins: [react()],
+  define: { __ORUKKAM_RELEASE__: JSON.stringify(release) },
+  plugins: [react(), {
+    name: 'orukkam-release',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'release.json', source: JSON.stringify({ release }) });
+    },
+  }],
   base: command === 'serve' ? '/' : './',
   build: {
     chunkSizeWarningLimit: 600,

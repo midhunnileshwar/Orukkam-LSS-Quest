@@ -188,7 +188,10 @@ export const GameProvider = ({ children }) => {
 
   const getLevelStatus = (landId, levelId) => {
     if (!progress[landId]) return levelId === 1 || levelId === '1' ? 'current' : 'locked';
-    return progress[landId]?.[levelId] || (levelId === 1 || levelId === '1' ? 'current' : 'locked');
+    const saved = progress[landId][levelId];
+    if (saved) return saved;
+    // A learner may have finished the last quest before a new unit was released.
+    return Number(levelId) === 1 || progress[landId][Number(levelId) - 1] === 'completed' ? 'current' : 'locked';
   };
 
   return (
