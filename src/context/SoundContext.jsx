@@ -1,13 +1,28 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
+
+import { selectVoice } from '../utils/narration';
 
 const SoundContext = createContext();
+const clips = new Map(Object.entries(__ORUKKAM_CLIPS__));
 
 export const useSound = () => useContext(SoundContext);
 
 export const SoundProvider = ({ children }) => {
   const [isMuted, setIsMuted] = useState(() => localStorage.getItem('orukkam_muted') === 'true');
-  const [voices, setVoices] = useState([]);
+  const voices = useRef([]);
   const audioCtxRef = useRef(null);
+  const activeClip = useRef(null);
+  const stopSpeech = useCallback(() => {
+    const clip = activeClip.current;
+    activeClip.current = null;
+    if (clip) {
+      clip.onended = null;
+      clip.onerror = null;
+      clip.pause();
+    }
+    window.speechSynthesis?.cancel();
+  }, []);
+  useEffect(() => stopSpeech, [stopSpeech]);
 
   // Load available speech synthesis voices
   useEffect(() => {
@@ -15,12 +30,13 @@ export const SoundProvider = ({ children }) => {
       const updateVoices = () => {
         const available = window.speechSynthesis.getVoices();
         if (available && available.length > 0) {
-          setVoices(available);
+          voices.current = available;
         }
       };
 
       updateVoices();
-      window.speechSynthesis.onvoiceschanged = updateVoices;
+      window.speechSynthesis.addEventListener('voiceschanged', updateVoices);
+      return () => window.speechSynthesis.removeEventListener('voiceschanged', updateVoices);
     }
   }, []);
 
@@ -43,59 +59,52 @@ export const SoundProvider = ({ children }) => {
 
   useEffect(() => {
     localStorage.setItem('orukkam_muted', isMuted);
-    if (isMuted && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-  }, [isMuted]);
+    if (isMuted) stopSpeech();
+  }, [isMuted, stopSpeech]);
 
-  // Speech Helper supporting UK English and Malayalam
-  const speakText = (text, lang = 'ml-IN') => {
-    if (isMuted || !('speechSynthesis' in window) || !text) return;
-    try {
-      window.speechSynthesis.cancel(); // Stop pending speech
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = lang;
-      utterance.rate = 0.95; // Child-friendly clear pace
-      utterance.pitch = 1.05;
-
-      const currentVoices = voices.length > 0 ? voices : window.speechSynthesis.getVoices();
-
-      if (lang.toLowerCase().includes('en')) {
-        // Search for UK English voice
-        const ukVoice =
-          currentVoices.find(
-            (v) =>
-              (v.lang === 'en-GB' || v.lang === 'en_GB') &&
-              (v.name.includes('UK') || v.name.includes('United Kingdom') || !v.name.includes('US'))
-          ) ||
-          currentVoices.find(
-            (v) =>
-              v.lang.includes('GB') ||
-              v.name.includes('UK') ||
-              v.name.includes('United Kingdom') ||
-              v.name.includes('George') ||
-              v.name.includes('Hazel') ||
-              v.name.includes('Susan')
-          ) ||
-          currentVoices.find((v) => v.lang.startsWith('en'));
-
-        if (ukVoice) utterance.voice = ukVoice;
-      } else if (lang.toLowerCase().includes('ml')) {
-        // Search for Malayalam voice
-        const mlVoice = currentVoices.find(
-          (v) => v.lang.includes('ml') || v.lang.includes('ML') || v.name.toLowerCase().includes('malayalam')
-        );
-        if (mlVoice) utterance.voice = mlVoice;
+  const speakText = (text, lang = 'ml-IN', onFinish) => {
+    if (isMuted || !text) return false;
+    stopSpeech();
+    const speakOnDevice = () => {
+      if (!window.speechSynthesis) return false;
+      try {
+        const utterance = new SpeechSynthesisUtterance(text);
+        const liveVoices = window.speechSynthesis.getVoices();
+        const voice = selectVoice(liveVoices.length ? liveVoices : voices.current, lang);
+        if (voice) utterance.voice = voice;
+        utterance.lang = voice?.lang || lang;
+        utterance.rate = 0.92;
+        utterance.pitch = 1;
+        utterance.onend = () => onFinish?.();
+        utterance.onerror = event => onFinish?.(event.error);
+        window.speechSynthesis.speak(utterance);
+        return true;
+      } catch {
+        return false;
       }
+    };
 
-      window.speechSynthesis.speak(utterance);
-    } catch (e) {
-      console.warn('TTS notice:', e);
-    }
+    const key = lang.startsWith('en') && clips.get(text);
+    if (!key) return speakOnDevice();
+    const clip = new Audio(import.meta.env.BASE_URL + 'narration/' + key + '.mp3');
+    activeClip.current = clip;
+    clip.onended = () => {
+      if (activeClip.current !== clip) return;
+      activeClip.current = null;
+      onFinish?.();
+    };
+    const fallback = () => {
+      if (activeClip.current !== clip) return;
+      activeClip.current = null;
+      if (!speakOnDevice()) onFinish?.('audio-unavailable');
+    };
+    clip.onerror = fallback;
+    clip.play().catch(fallback);
+    return true;
   };
 
   const speakMalayalam = (text) => speakText(text, 'ml-IN');
-  const speakUKEnglish = (text) => speakText(text, 'en-GB');
+  const speakUKEnglish = (text) => speakText(text, 'en-IN');
 
   // Helper for chords/sequences
   const playNote = (ctx, freq, time, duration, type = 'sine') => {
@@ -108,7 +117,7 @@ export const SoundProvider = ({ children }) => {
       osc.type = type;
       osc.frequency.setValueAtTime(freq, time);
 
-      gain.gain.setValueAtTime(0.2, time);
+      gain.gain.setValueAtTime(0.085, time);
       gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
 
       osc.start(time);
@@ -205,9 +214,9 @@ export const SoundProvider = ({ children }) => {
 
         case 'levelUp': {
           // Victory Fanfare
-          playNote(ctx, 523.25, now, 0.12, 'square'); // C5
-          playNote(ctx, 659.25, now + 0.12, 0.12, 'square'); // E5
-          playNote(ctx, 783.99, now + 0.24, 0.15, 'square'); // G5
+          playNote(ctx, 523.25, now, 0.12, 'sine'); // C5
+          playNote(ctx, 659.25, now + 0.12, 0.12, 'sine'); // E5
+          playNote(ctx, 783.99, now + 0.24, 0.15, 'sine'); // G5
           playNote(ctx, 1046.5, now + 0.38, 0.45, 'triangle'); // C6
           break;
         }
@@ -221,7 +230,7 @@ export const SoundProvider = ({ children }) => {
   };
 
   return (
-    <SoundContext.Provider value={{ isMuted, setIsMuted, playSound, speakText, speakMalayalam, speakUKEnglish }}>
+    <SoundContext.Provider value={{ isMuted, setIsMuted, playSound, stopSpeech, speakText, speakMalayalam, speakUKEnglish }}>
       {children}
     </SoundContext.Provider>
   );

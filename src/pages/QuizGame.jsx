@@ -1,5 +1,5 @@
 import { getLevelCount } from '../data/questions';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -10,13 +10,14 @@ import {
   X,
   CheckCircle2,
   BookOpen,
-  Sparkles,
+
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGame } from '../context/GameContext';
 import { useSound } from '../context/SoundContext';
 import { getQuestionsForLevel } from '../data/questions';
-import { getAvatarEmoji } from '../data/avatars';
+import { QuestResult, useQuestTravel } from '../components/QuestJourney';
+import { questionNarration } from '../utils/narration';
 import confetti from 'canvas-confetti';
 import { isHumanInteraction, checkRateLimit } from '../utils/security';
 import InteractiveQuestionRenderer from '../components/question_types/InteractiveQuestionRenderer';
@@ -31,14 +32,14 @@ export default function QuizGame() {
     refillEnergy,
     completeLevel,
     name,
-    avatar,
     medium,
     lastContentUpdate,
   } = useGame();
-  const { playSound, speakUKEnglish, speakMalayalam } = useSound();
+  const { isMuted, stopSpeech, speakText, playSound, speakUKEnglish, speakMalayalam } = useSound();
 
   const quizMedium = landId === 'english' ? 'english' : medium;
   const isEnglish = quizMedium === 'english';
+  const { travel, transition } = useQuestTravel(landId, isEnglish);
 
   const [levelData, setLevelData] = useState(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -117,10 +118,23 @@ export default function QuizGame() {
     setRecoveredCount(0);
   }, [landId, levelId, quizMedium]);
 
+  const [reading, setReading] = useState(false);
+  const [speechError, setSpeechError] = useState(false);
+  const readRequest = useRef(0);
+  const questionId = levelData?.questions?.[currentQuestionIndex]?.id;
+  useEffect(() => {
+    setReading(false);
+    setSpeechError(false);
+    return () => {
+      readRequest.current++;
+      stopSpeech();
+    };
+  }, [questionId, levelId, landId, isMuted, stopSpeech]);
+
   // Timer Countdown
   useEffect(() => {
     if (
-      !levelData?.questions?.[currentQuestionIndex] ||
+      reading || !levelData?.questions?.[currentQuestionIndex] ||
       selectedOption ||
       completed ||
       showExplanation ||
@@ -141,25 +155,26 @@ export default function QuizGame() {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [levelData, currentQuestionIndex, selectedOption, completed, showExplanation, isMasteryMode, energy]);
+  }, [reading, levelData, currentQuestionIndex, selectedOption, completed, showExplanation, isMasteryMode, energy]);
 
   const currentQuestion = levelData?.questions?.[currentQuestionIndex];
 
   // Auto-read question text when audio button clicked
   const handleReadQuestion = () => {
-    if (!currentQuestion) return;
-    const textToRead =
-      currentQuestion.instruction ||
-      currentQuestion.prompt ||
-      currentQuestion.text ||
-      currentQuestion.sentence ||
-      currentQuestion.clue ||
-      '';
-    if (isEnglish) {
-      speakUKEnglish(textToRead);
-    } else {
-      speakMalayalam(textToRead);
+    const request = ++readRequest.current;
+    if (reading) {
+      stopSpeech();
+      setReading(false);
+      return;
     }
+    setSpeechError(false);
+    const started = speakText(questionNarration(currentQuestion), isEnglish ? 'en-IN' : 'ml-IN', error => {
+      if (request !== readRequest.current) return;
+      setReading(false);
+      if (error && error !== 'interrupted' && error !== 'canceled') setSpeechError(true);
+    });
+    setReading(started);
+    if (!started) setSpeechError(true);
   };
 
   const handleTimeOut = () => {
@@ -198,6 +213,9 @@ export default function QuizGame() {
 
     if (selectedOption || showExplanation) return;
 
+    readRequest.current++;
+    stopSpeech();
+    setReading(false);
     setSelectedOption(userChoice || 'answered');
     playSound('click');
 
@@ -308,10 +326,11 @@ export default function QuizGame() {
     setCompleted(true);
     setIsMasteryMode(false);
     confetti({
-      particleCount: 300,
+      disableForReducedMotion: true,
+      particleCount: 55,
       spread: 160,
       origin: { y: 0.4 },
-      colors: ['#ffd700', '#ff00ff', '#00ffff', '#00ff00'],
+      colors: ['#ffcf65', '#b296df', '#72c6af'],
     });
 
     if (isEnglish) {
@@ -433,7 +452,7 @@ export default function QuizGame() {
   const handleGoToNextLevel = () => {
     const nextLevel = parseInt(levelId) + 1;
     if (nextLevel <= getLevelCount(landId) && !isDaily) {
-      navigate(`/quiz/${landId}/${nextLevel}`);
+      travel(nextLevel);
     } else {
       handleReturnNavigation();
     }
@@ -494,7 +513,7 @@ export default function QuizGame() {
     }
   };
 
-  const avatarEmoji = getAvatarEmoji(avatar);
+
 
   // =========================================================================
   // VIEW: ENERGY EXHAUSTED -> RECHARGE & LEARN SESSION
@@ -748,139 +767,11 @@ export default function QuizGame() {
     const hasNextLevel = nextLevel <= getLevelCount(landId) && !isDaily;
 
     return (
-      <div lang={isEnglish ? 'en' : 'ml'} className="quiz-studio min-h-screen bg-slate-950 flex flex-col items-center justify-center text-white relative overflow-hidden p-4 sm:p-6 text-center select-none">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-emerald-950/50 via-slate-950 to-slate-950 pointer-events-none" />
-
-        <motion.div
-          initial={{ scale: 0.8, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', bounce: 0.4 }}
-          className="result-panel flex flex-col items-center max-w-md w-full relative z-10"
-        >
-          {/* Kid Avatar & Name Celebratory Card */}
-          <div className="relative mb-2">
-            <motion.div
-              animate={{ y: [0, -10, 0] }}
-              transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
-              className="w-24 h-24 rounded-full bg-gradient-to-tr from-amber-400 to-yellow-300 border-4 border-white shadow-2xl flex items-center justify-center text-6xl"
-            >
-              {avatarEmoji}
-            </motion.div>
-            <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-yellow-400 text-slate-950 font-black text-xs px-3 py-0.5 rounded-full border border-amber-600 shadow-md whitespace-nowrap">
-              {name || (isEnglish ? 'Learner' : 'കൂട്ടുകാരൻ')}
-            </div>
-          </div>
-
-          <h1 className="text-3xl sm:text-4xl font-black mb-1 font-chembakam text-yellow-300 drop-shadow-md">
-            {isEnglish
-              ? `Congratulations ${name || 'Champion'}! 🎉`
-              : `അഭിനന്ദനങ്ങൾ ${name || 'കൂട്ടുകാരാ'}! 🎉`}
-          </h1>
-          <p className="text-emerald-300 text-sm font-bold mb-5">
-            {isEnglish
-              ? 'You have answered all questions correctly and completed this level!'
-              : 'നിങ്ങൾ എല്ലാ ചോദ്യങ്ങളും ശരിയായി പൂർത്തിയാക്കി വിജയിച്ചിരിക്കുന്നു!'}
-          </p>
-
-          {/* XP & Door Animation Card */}
-          <div className="bg-slate-900/90 border-4 border-emerald-500/80 p-6 rounded-[2.5rem] backdrop-blur-md text-center w-full shadow-2xl mb-6 relative overflow-hidden">
-            <div className="mb-4 flex flex-col items-center">
-              <div
-                className="relative w-36 h-48 bg-amber-950 rounded-t-full border-4 border-amber-500 shadow-lg flex items-center justify-center overflow-hidden"
-                style={{ perspective: '600px' }}
-              >
-                <div className="absolute inset-0 bg-gradient-to-t from-yellow-300 via-amber-400 to-yellow-100 flex flex-col items-center justify-center">
-                  <Sparkles size={36} className="text-amber-800 animate-spin-slow" />
-                  <span className="text-[10px] font-black text-amber-900 uppercase tracking-widest mt-1">
-                    {hasNextLevel ? `Level ${nextLevel}` : 'Champion'}
-                  </span>
-                </div>
-
-                <motion.div
-                  initial={{ rotateY: 0 }}
-                  animate={{ rotateY: -100 }}
-                  transition={{ duration: 1, repeat: Infinity, repeatDelay: 2, ease: 'easeInOut' }}
-                  style={{ transformOrigin: 'left center' }}
-                  className="absolute left-0 top-0 bottom-0 w-1/2 bg-amber-800 border-r border-amber-950 flex items-center justify-end pr-1"
-                >
-                  <div className="w-2.5 h-2.5 rounded-full bg-yellow-400 shadow"></div>
-                </motion.div>
-
-                <motion.div
-                  initial={{ rotateY: 0 }}
-                  animate={{ rotateY: 100 }}
-                  transition={{ duration: 1, repeat: Infinity, repeatDelay: 2, ease: 'easeInOut' }}
-                  style={{ transformOrigin: 'right center' }}
-                  className="absolute right-0 top-0 bottom-0 w-1/2 bg-amber-800 border-l border-amber-950 flex items-center justify-start pl-1"
-                >
-                  <div className="w-2.5 h-2.5 rounded-full bg-yellow-400 shadow"></div>
-                </motion.div>
-
-                <motion.div
-                  animate={{ scale: [1, 1.25, 0.4], opacity: [1, 1, 0] }}
-                  transition={{ duration: 1, repeat: Infinity, repeatDelay: 2, ease: 'easeIn' }}
-                  className="z-20 text-4xl"
-                >
-                  {avatarEmoji}
-                </motion.div>
-              </div>
-
-              <span className="text-xs font-black text-amber-300 mt-2 flex items-center space-x-1">
-                <span>
-                  {isEnglish
-                    ? '🚪 Door to next level is opening...'
-                    : '🚪 അടുത്ത ലെവലിലേക്ക് വാതിൽ തുറക്കുന്നു...'}
-                </span>
-              </span>
-            </div>
-
-            <div className="bg-emerald-950/60 py-2.5 px-6 rounded-2xl inline-block border-2 border-emerald-500/50">
-              <span className="text-2xl font-black text-yellow-300">+{totalXpGained + 50} XP</span>
-              <span className="text-xs block text-emerald-200 font-bold">Total Bonus</span>
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="space-y-3 w-full">
-            {hasNextLevel ? (
-              <button
-                onClick={handleGoToNextLevel}
-                className="w-full bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-400 hover:to-green-400 text-white font-black py-4 px-6 rounded-2xl shadow-cartoon text-xl active:translate-y-1 transition-all border-2 border-white flex items-center justify-center space-x-2"
-              >
-                <span>{isEnglish ? `Next Level ${nextLevel}` : `അടുത്ത ലെവലിലേക്ക് (Level ${nextLevel})`}</span>
-                <span className="text-2xl">➔</span>
-              </button>
-            ) : (
-              <button
-                onClick={handleReturnNavigation}
-                className="w-full bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-400 hover:to-green-400 text-white font-black py-4 px-6 rounded-2xl shadow-cartoon text-xl active:translate-y-1 transition-all border-2 border-white"
-              >
-                {isEnglish ? 'Back to Map ➔' : 'മാപ്പിലേക്ക് തിരികെ പോകാം ➔'}
-              </button>
-            )}
-
-            <button
-              onClick={() => setShowWorksheet(true)}
-              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-black py-3.5 px-6 rounded-2xl shadow-cartoon text-base active:translate-y-1 transition-all border-2 border-indigo-300 flex items-center justify-center space-x-2"
-            >
-              <BookOpen size={20} />
-              <span>
-                {isEnglish
-                  ? 'What I Have Learned (PDF / Print) 📄'
-                  : 'ഞാൻ പഠിച്ച കാര്യങ്ങൾ (PDF / Print) 📄'}
-              </span>
-            </button>
-
-            {hasNextLevel && (
-              <button
-                onClick={handleReturnNavigation}
-                className="text-slate-400 hover:text-white font-bold text-sm pt-1"
-              >
-                {isEnglish ? 'Back to Map' : 'മാപ്പിലേക്ക് തിരികെ പോകാം (Back to Map)'}
-              </button>
-            )}
-          </div>
-        </motion.div>
+      <div lang={isEnglish ? 'en' : 'ml'} className="quest-finish">
+        <QuestResult landId={landId} level={levelId} english={isEnglish} xp={totalXpGained + 50}
+          count={levelData?.questions.length || 0} next={hasNextLevel ? nextLevel : null}
+          onNext={handleGoToNextLevel} onBack={handleReturnNavigation} onReview={()=>setShowWorksheet(true)}/>
+        {transition}
 
         {/* Printable Revision Worksheet Modal */}
         <AnimatePresence>
@@ -1123,13 +1014,18 @@ export default function QuizGame() {
             </span>
             <button
               onClick={handleReadQuestion}
+              disabled={Boolean(selectedOption)}
+              aria-pressed={reading}
               className="flex items-center space-x-1 bg-indigo-600/80 hover:bg-indigo-500 text-white px-3 py-1 rounded-full text-xs font-bold active:scale-95 transition"
             >
               <Volume2 size={16} />
-              <span>{isEnglish ? 'Listen' : 'വായിക്കാം'}</span>
+              <span>{reading ? (isEnglish ? 'Stop' : 'നിർത്താം') : (isEnglish ? 'Listen' : 'കേൾക്കാം')}</span>
             </button>
           </div>
 
+          {speechError && <p role="status">{isMuted
+            ? (isEnglish ? 'Sound is muted. Turn it on in the subject map.' : 'ശബ്ദം ഓഫാണ്. വിഷയങ്ങളുടെ പേജിൽ ശബ്ദം ഓൺ ചെയ്യൂ.')
+            : (isEnglish ? 'Read-aloud is unavailable on this device.' : 'ഈ ഉപകരണത്തിൽ വായിച്ചുകേൾപ്പിക്കാൻ കഴിയുന്നില്ല.')}</p>}
           <h2 className="text-xl sm:text-2xl font-black text-slate-800 text-center leading-relaxed drop-shadow-sm font-chembakam my-2">
             {currentQuestion.instruction || currentQuestion.title || currentQuestion.text}
           </h2>

@@ -170,7 +170,7 @@ export default function ProfileSetup() {
                 onClick={() => {
                   setSelectedMedium('english');
                   playSound('pop');
-                  speakUKEnglish('English Medium selected with UK English audio.');
+                  speakUKEnglish('English medium selected.');
                 }}
                 className={`p-5 rounded-2xl border-4 text-left transition-all flex items-center justify-between ${
                   selectedMedium === 'english'

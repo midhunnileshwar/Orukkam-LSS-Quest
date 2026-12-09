@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 .env
 ~$*
+
+# Generated during the Pages build
+public/narration/
