@@ -10,7 +10,6 @@ import {
   X,
   CheckCircle2,
   BookOpen,
-
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGame } from '../context/GameContext';
@@ -18,6 +17,7 @@ import { useSound } from '../context/SoundContext';
 import { getQuestionsForLevel } from '../data/questions';
 import { QuestResult, useQuestTravel } from '../components/QuestJourney';
 import { questionNarration } from '../utils/narration';
+import { reviewAnswer } from '../utils/reviewAnswer';
 import confetti from 'canvas-confetti';
 import { isHumanInteraction, checkRateLimit } from '../utils/security';
 import InteractiveQuestionRenderer from '../components/question_types/InteractiveQuestionRenderer';
@@ -351,48 +351,6 @@ export default function QuizGame() {
     typeof q.options[0] === 'object' &&
     q.options[0] !== null &&
     'id' in q.options[0];
-
-  // Helper to safely render correct answer in worksheet without crashing on interactive types
-  const getCorrectAnswerDisplay = (q) => {
-    if (!q) return '';
-    if (q.correctAnswers) {
-      return Object.entries(q.correctAnswers)
-        .map(([slot, ans]) => `(${slot}) ${ans}`)
-        .join(', ');
-    }
-    if (q.correctSequence) {
-      return q.correctSequence.join(' ➔ ');
-    }
-    if (q.correctPairs) {
-      return Object.entries(q.correctPairs)
-        .map(([k, v]) => `${k} = ${v}`)
-        .join(', ');
-    }
-    if (q.pairs) {
-      return q.pairs.map((p) => `${p.left} = ${p.right}`).join(', ');
-    }
-    if (q.targetWord) {
-      return q.targetWord;
-    }
-    if (q.correctSentence) {
-      return q.correctSentence;
-    }
-    if (q.correctLetter) {
-      return q.correctLetter;
-    }
-    if (q.syllables) {
-      return `${q.word} (${q.syllables} syllables)`;
-    }
-    if (Array.isArray(q.options)) {
-      const found = q.options.find((o) =>
-        typeof o === 'object' && o !== null ? o.id === q.correct : o === q.correct
-      );
-      if (found) {
-        return typeof found === 'object' ? found.text || found.id : found;
-      }
-    }
-    return q.correct || '';
-  };
 
   // --- REQUIREMENT 2: MASTERY SOLVING OF MISSED QUESTIONS ---
   const activeMasteryQuestion = missedQuestions[masteryIndex];
@@ -799,6 +757,7 @@ export default function QuizGame() {
                       <span>{isEnglish ? 'Print / Save PDF' : 'പ്രിന്റ് / സേവ് PDF'}</span>
                     </button>
                     <button
+                      aria-label={isEnglish ? 'Close answer review' : 'ഉത്തരങ്ങൾ അടയ്ക്കുക'}
                       onClick={() => setShowWorksheet(false)}
                       className="p-2 hover:bg-white/20 rounded-full transition"
                     >
@@ -839,7 +798,7 @@ export default function QuizGame() {
                               {idx + 1}
                             </span>
                             <h4 className="font-black text-slate-800 text-sm sm:text-base leading-snug">
-                              {q.text || q.instruction || q.prompt || q.title}
+                              {questionNarration(q)}
                             </h4>
                           </div>
 
@@ -848,7 +807,7 @@ export default function QuizGame() {
                               <CheckCircle2 size={16} className="text-emerald-600 flex-shrink-0" />
                               <span>
                                 {isEnglish ? 'Correct Answer: ' : 'ശരിയായ ഉത്തരം: '}
-                                {getCorrectAnswerDisplay(q)}
+                                {reviewAnswer(q, isEnglish)}
                               </span>
                             </div>
 
