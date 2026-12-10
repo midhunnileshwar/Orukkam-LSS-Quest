@@ -1,0 +1,84 @@
+.learner-shell {
+  --dock-space: calc(64px + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) var(--dock-space);
+  height: 100vh;
+  height: 100dvh;
+}
+.learner-window {
+  position: relative;
+  min-height: 0;
+  contain: layout paint;
+  background: #f7f7fb;
+}
+.learner-scroll {
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+}
+.learner-scroll
+  :is(.min-h-screen, .quest-finish, .portal-welcome, .portal-map, .english-camp, .profile-page) {
+  min-height: calc(100vh - var(--dock-space));
+  min-height: calc(100dvh - var(--dock-space));
+}
+.learner-dock {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(4px, 3vw, 28px);
+  padding: 4px 10px calc(4px + env(safe-area-inset-bottom, 0px));
+  background: #fffefa;
+  border-top: 1px solid #dedbe8;
+  box-shadow: 0 -2px 15px #382d4a0c;
+  z-index: 1;
+}
+.learner-dock a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 47px;
+  width: min(29%, 145px);
+  border-radius: 15px;
+  font: 800 0.9rem/1.2 Nunito, 'Anek Malayalam', sans-serif;
+  color: #514c60;
+}
+.learner-dock a[aria-current='page'] {
+  color: #4a397c;
+  background: #ebe6fa;
+}
+.learner-dock a:hover {
+  background: #f0edf7;
+}
+.learner-dock a:focus-visible {
+  outline: 3px solid #7562aa;
+  outline-offset: 1px;
+}
+@media (max-width: 520px) {
+  .learner-dock a {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.82rem;
+  }
+}
+@media print {
+  .learner-shell,
+  .learner-window,
+  .learner-scroll {
+    display: block;
+    height: auto;
+    overflow: visible;
+    contain: none;
+  }
+  .learner-dock {
+    display: none;
+  }
+}
+.avatar-portrait {
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 28%;
+  background-size: 300% 200%;
+  background-repeat: no-repeat;
+  vertical-align: middle;
+}

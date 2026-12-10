@@ -5,6 +5,7 @@ import { useGame } from '../context/GameContext';
 import { useSound } from '../context/SoundContext';
 import { ArrowRight, Volume2, ShieldCheck, Lock, CheckCircle2, BookOpen } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import AvatarPortrait from '../components/AvatarPortrait';
 import { AVATAR_LIST, getAvatarName } from '../data/avatars';
 import { validateName, sanitizeText, isHumanInteraction } from '../utils/security';
 
@@ -382,7 +383,7 @@ export default function ProfileSetup() {
                       : 'border-white/30 bg-white/10 hover:bg-white/20'
                   } backdrop-blur-md transition-all flex flex-col items-center`}
                 >
-                  <div className="text-5xl mb-2">{avi.emoji}</div>
+                  <div className="mb-2"><AvatarPortrait id={avi.id} size={64} /></div>
                   <div className="font-extrabold text-sm sm:text-base">
                     {getAvatarName(avi.id, isEnglish)}
                   </div>

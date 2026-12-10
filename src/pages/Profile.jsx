@@ -1,186 +1,135 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, Award, BookOpen } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Check, RotateCcw, Star, Trophy } from 'lucide-react';
 import { useGame } from '../context/GameContext';
 import { useSound } from '../context/SoundContext';
-import { AVATAR_LIST, AVATAR_MAP, getAvatarName } from '../data/avatars';
+import { AVATAR_LIST, getAvatar, getAvatarName } from '../data/avatars';
+import ParentPinForm from '../components/ParentPinForm';
+import AvatarPortrait from '../components/AvatarPortrait';
+import './profile.css';
 
 export default function Profile() {
-  const navigate = useNavigate();
-  const { xp, avatar, saveProfile, name, medium } = useGame();
+  const { xp, avatar, saveProfile, resetProfile, name, medium } = useGame();
   const { playSound, speakMalayalam, speakUKEnglish } = useSound();
+  const [confirming, setConfirming] = useState(false);
+  const resetButton = useRef(null);
+  const english = medium === 'english';
+  const companion = getAvatar(avatar);
+  const rank =
+    xp >= 500
+      ? ['Star Champion', 'താരം']
+      : xp >= 250
+      ? ['Smart Learner', 'മിടുക്കൻ']
+      : xp >= 100
+      ? ['Explorer', 'പര്യവേക്ഷകൻ']
+      : ['Beginner', 'തുടക്കക്കാരൻ'];
 
-  const isEnglish = medium === 'english';
-  const currentAvatar = AVATAR_MAP[avatar] || AVATAR_LIST[0];
-
-  const handleSelectAvatar = (id) => {
+  function selectMedium(value) {
     playSound('pop');
-    saveProfile({ avatar: id });
-  };
+    saveProfile({ medium: value });
+    if (value === 'english') speakUKEnglish('English medium selected.');
+    else speakMalayalam('മലയാളം മീഡിയം തിരഞ്ഞെടുത്തു.');
+  }
 
-  const handleToggleMedium = (newMedium) => {
-    playSound('pop');
-    saveProfile({ medium: newMedium });
-    if (newMedium === 'english') {
-      speakUKEnglish('English medium selected.');
-    } else {
-      speakMalayalam('മലയാളം മീഡിയം തിരഞ്ഞെടുത്തു.');
-    }
-  };
-
-
-  const getRank = (xpPoints) => {
-    if (isEnglish) {
-      if (xpPoints >= 500) return 'Star Champion';
-      if (xpPoints >= 250) return 'Smart Learner';
-      if (xpPoints >= 100) return 'Explorer';
-      return 'Beginner';
-    }
-    if (xpPoints >= 500) return 'താരം (Star Champion)';
-    if (xpPoints >= 250) return 'മിടുക്കൻ (Smart Learner)';
-    if (xpPoints >= 100) return 'സാഹസികൻ (Explorer)';
-    return 'തുടക്കക്കാരൻ (Beginner)';
-  };
+  function cancelReset() {
+    setConfirming(false);
+    requestAnimationFrame(() => resetButton.current?.focus());
+  }
 
   return (
-    <div className="learner-profile min-h-screen bg-candy-purple/10 flex flex-col p-4 sm:p-6 overflow-y-auto">
-      <div className="w-full flex justify-between items-center mb-6">
-        <button
-          onClick={() => navigate('/map')}
-          className="p-3 bg-white rounded-full shadow-cartoon hover:scale-105 active:scale-95 border-2 border-slate-100 transition"
-          title={isEnglish ? 'Back to Map' : 'മാപ്പിലേക്ക്'}
-        >
-          <ArrowLeft size={28} className="text-slate-700" />
-        </button>
-        <h1 className="text-2xl sm:text-3xl font-black text-candy-purple">
-          {isEnglish ? 'My Profile' : 'എന്റെ പ്രൊഫൈൽ (Profile)'}
-        </h1>
-        <div className="w-12 h-12" />
-      </div>
-
-      {/* Profile Card */}
-      <div className="bg-white rounded-[2.5rem] p-6 sm:p-8 shadow-cartoon-lg mb-6 border-4 border-white flex flex-col items-center relative overflow-hidden">
-        <div className="absolute top-0 w-full h-32 bg-gradient-to-b from-candy-blue/20 to-transparent"></div>
-
-        <div className="w-32 h-32 rounded-full bg-candy-blue border-[6px] border-white shadow-lg flex items-center justify-center text-7xl mb-4 relative z-10">
-          {currentAvatar.emoji}
-        </div>
-
-        <h2 className="text-3xl sm:text-4xl font-black text-slate-800 mb-2">
-          {name || (isEnglish ? 'Learner' : 'കൂട്ടുകാരൻ')}
-        </h2>
-
-        <div className="flex items-center space-x-2 text-slate-600 font-bold text-sm sm:text-base bg-slate-100 px-4 py-1.5 rounded-full mb-6">
-          <Award size={16} className="text-candy-green" />
-          <span>CM Kids Quest • LSS Scholar</span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4 w-full">
-          <div className="bg-candy-yellow/15 p-4 rounded-2xl flex flex-col items-center border-2 border-candy-yellow/40">
-            <div className="flex items-center space-x-1 text-candy-yellow mb-1">
-              <Award size={20} />
-              <span className="text-3xl font-black">{xp}</span>
+    <main className="profile-page" lang={english ? 'en' : 'ml'}>
+      <div className="profile-wrap">
+        <h1>{english ? 'My profile' : 'എന്റെ പ്രൊഫൈൽ'}</h1>
+        <header className="companion-card">
+          <AvatarPortrait id={companion.id} size={96} />
+          <div>
+            <h2>{name || getAvatarName(avatar, english)}</h2>
+            <div className="companion-stats">
+              <span>
+                <Star size={16} /> {xp} XP
+              </span>
+              <span>
+                <Trophy size={16} /> {rank[english ? 0 : 1]}
+              </span>
             </div>
-            <span className="text-xs font-black text-slate-600 uppercase tracking-wider">
-              Total XP
-            </span>
           </div>
-
-          <div className="bg-candy-green/15 p-4 rounded-2xl flex flex-col items-center border-2 border-candy-green/40">
-            <span className="text-lg sm:text-xl font-black text-candy-green text-center line-clamp-1">
-              {getRank(xp)}
-            </span>
-            <span className="text-xs font-black text-slate-600 uppercase tracking-wider mt-1">
-              Rank
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Medium of Learning Selection */}
-      <div className="bg-white rounded-[2rem] p-6 shadow-cartoon mb-6 border-4 border-white">
-        <div className="flex items-center space-x-2 mb-4">
-          <BookOpen className="text-indigo-600" size={24} />
-          <h3 className="text-xl font-black text-slate-800">
-            {isEnglish ? 'Medium of Learning' : 'പഠന മാധ്യമം (Medium of Learning)'}
-          </h3>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            onClick={() => handleToggleMedium('english')}
-            className={`p-4 rounded-2xl border-4 font-black text-sm flex flex-col items-center transition-all ${
-              medium === 'english'
-                ? 'bg-indigo-50 border-indigo-500 text-indigo-900 shadow-md ring-4 ring-indigo-100'
-                : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <span className="text-3xl mb-1">🇬🇧</span>
-            <span>English Medium</span>
-            {medium === 'english' && (
-              <span className="text-xs font-bold text-indigo-600 mt-1 flex items-center">
-                <Check size={14} className="mr-0.5" /> Selected
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => handleToggleMedium('malayalam')}
-            className={`p-4 rounded-2xl border-4 font-black text-sm flex flex-col items-center transition-all ${
-              medium !== 'english'
-                ? 'bg-emerald-50 border-emerald-500 text-emerald-900 shadow-md ring-4 ring-emerald-100'
-                : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            <span className="text-3xl mb-1">🌴</span>
-            <span>മലയാളം മീഡിയം</span>
-            {medium !== 'english' && (
-              <span className="text-xs font-bold text-emerald-600 mt-1 flex items-center">
-                <Check size={14} className="mr-0.5" /> Selected
-              </span>
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* Avatar Selection */}
-      <h3 className="text-xl font-black text-slate-700 mb-4 ml-2">
-        {isEnglish ? 'Change Hero Companion' : 'കൂട്ടുകാരനെ മാറ്റാം (Change Avatar)'}
-      </h3>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8">
-        {AVATAR_LIST.map((avatarItem) => {
-          const isSelected = avatar === avatarItem.id;
-          return (
-            <button
-              key={avatarItem.id}
-              onClick={() => handleSelectAvatar(avatarItem.id)}
-              className={`p-4 rounded-3xl flex items-center space-x-3 border-4 transition-all ${
-                isSelected
-                  ? 'bg-white border-candy-green shadow-cartoon scale-105 ring-4 ring-green-100'
-                  : 'bg-white/70 border-transparent hover:bg-white'
-              }`}
-            >
-              <div
-                className={`w-14 h-14 rounded-2xl ${avatarItem.color} flex items-center justify-center text-3xl`}
+        </header>
+        <section className="profile-panel" aria-labelledby="companions-title">
+          <h2 id="companions-title">
+            {english ? 'Choose your companion' : 'കൂട്ടുകാരനെ തിരഞ്ഞെടുക്കാം'}
+          </h2>
+          <div className="companion-grid">
+            {AVATAR_LIST.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={companion.id === item.id}
+                onClick={() => {
+                  playSound('pop');
+                  saveProfile({ avatar: item.id });
+                }}
               >
-                {avatarItem.emoji}
-              </div>
-              <div className="flex-1 text-left">
-                <span className="block font-black text-slate-800 text-sm">
-                  {getAvatarName(avatarItem.id, isEnglish)}
-                </span>
-                {isSelected && (
-                  <span className="text-xs font-black text-candy-green flex items-center">
-                    <Check size={14} className="mr-0.5" /> Selected
+                <AvatarPortrait id={item.id} size="100%" />
+                <strong>{getAvatarName(item.id, english)}</strong>
+                {companion.id === item.id && (
+                  <span className="companion-tick">
+                    <Check size={16} />
                   </span>
                 )}
-              </div>
+              </button>
+            ))}
+          </div>
+        </section>
+        <section className="profile-panel" aria-labelledby="medium-title">
+          <h2 id="medium-title">{english ? 'Learning medium' : 'പഠനമാധ്യമം'}</h2>
+          <div className="medium-options">
+            {[
+              ['english', 'English', 'en'],
+              ['malayalam', 'മലയാളം', 'ml'],
+            ].map(([id, label, lang]) => (
+              <button
+                type="button"
+                key={id}
+                lang={lang}
+                aria-pressed={medium === id}
+                onClick={() => selectMedium(id)}
+              >
+                {label}
+                {medium === id && <Check size={17} />}
+              </button>
+            ))}
+          </div>
+        </section>
+        <section className="profile-panel">
+          <h2>{english ? 'Play breaks' : 'കളിക്കിടയിലെ ഇടവേള'}</h2>
+          <p>{english ? 'After 20 minutes of play, take a 5-minute break. A parent can use the PIN to add 5, 10 or 15 minutes.' :
+            '20 മിനിറ്റ് കളിച്ചാൽ 5 മിനിറ്റ് ഇടവേള ലഭിക്കും. രക്ഷിതാവിന് PIN നൽകി 5, 10, അല്ലെങ്കിൽ 15 മിനിറ്റ് കൂടി അനുവദിക്കാം.'}</p>
+        </section>
+        <section className="profile-reset">
+          <h2>{english ? 'Reset this profile' : 'പ്രൊഫൈൽ ആദ്യം മുതൽ തുടങ്ങാം'}</h2>
+          <p>
+            {english
+              ? 'This clears your learner profile, levels, XP and preferences in this browser.'
+              : 'ഈ ബ്രൗസറിൽ സൂക്ഷിച്ചിരിക്കുന്ന പ്രൊഫൈൽ, പൂർത്തിയാക്കിയ ലെവലുകൾ, XP, ക്രമീകരണങ്ങൾ എന്നിവ മായും.'}
+          </p>
+          {confirming ? (
+            <div role="group" aria-labelledby="reset-question">
+              <strong id="reset-question">
+                {english
+                  ? 'Erase your progress and start again?'
+                  : 'പഠനപുരോഗതി മായ്ച്ച് വീണ്ടും തുടങ്ങണോ?'}
+              </strong>
+              <ParentPinForm english={english} submit={resetProfile} cancel={cancelReset}
+                label={english ? 'Erase and restart' : 'മായ്ച്ച് വീണ്ടും തുടങ്ങാം'} />
+
+            </div>
+          ) : (
+            <button type="button" ref={resetButton} onClick={() => setConfirming(true)}>
+              <RotateCcw size={16} />
+              {english ? 'Hard reset' : 'ഹാർഡ് റീസെറ്റ്'}
             </button>
-          );
-        })}
+          )}
+        </section>
       </div>
-
-
-    </div>
+    </main>
   );
 }

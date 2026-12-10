@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   Zap,
   Volume2,
-  RotateCcw,
   Printer,
   X,
   CheckCircle2,
@@ -18,18 +17,53 @@ import { getQuestionsForLevel } from '../data/questions';
 import { QuestResult, useQuestTravel } from '../components/QuestJourney';
 import { questionNarration } from '../utils/narration';
 import { reviewAnswer } from '../utils/reviewAnswer';
+import { usePlayPaused } from '../components/PlayBreak';
+import EnergyMeter from '../components/EnergyMeter';
 import confetti from 'canvas-confetti';
 import { isHumanInteraction, checkRateLimit } from '../utils/security';
 import InteractiveQuestionRenderer from '../components/question_types/InteractiveQuestionRenderer';
 
 export default function QuizGame() {
   const { landId, levelId } = useParams();
+  const paused = usePlayPaused();
+  const pauseRef = useRef(paused);
+  pauseRef.current = paused;
+  const waiting = useRef([]);
+  const answered = useRef(false);
+  const generation = useRef(0);
+  const roundId = generation.current;
+  const practiceLocked = useRef(false);
+  const active = useRef(true);
+  useEffect(() => {
+    if (!paused) waiting.current.splice(0).forEach(callback => callback());
+  }, [paused]);
+
+  const feedbackTimers = useRef(new Set());
+  useEffect(() => {
+    active.current = true;
+    const timers = feedbackTimers.current;
+    return () => {
+      active.current = false;
+      timers.forEach(clearTimeout);
+      timers.clear();
+    };
+  }, []);
+
+  function afterFeedback(callback, delay) {
+    const timer = setTimeout(() => {
+      feedbackTimers.current.delete(timer);
+      if (pauseRef.current) waiting.current.push(callback);
+      else callback();
+    }, delay);
+    feedbackTimers.current.add(timer);
+  }
+
   const navigate = useNavigate();
   const {
     addXp,
     energy,
     loseEnergy,
-    refillEnergy,
+    earnEnergy,
     completeLevel,
     name,
     medium,
@@ -54,13 +88,9 @@ export default function QuizGame() {
   // Requirement 2: Tracking missed questions to enforce 100% correct answers
   const [missedQuestions, setMissedQuestions] = useState([]);
   const [isMasteryMode, setIsMasteryMode] = useState(false);
-  const [masteryIndex, setMasteryIndex] = useState(0);
-  const [masterySelectedOption, setMasterySelectedOption] = useState(null);
-
-  // Energy Recovery State
-  const [recoveryIndex, setRecoveryIndex] = useState(0);
-  const [recoverySelectedOption, setRecoverySelectedOption] = useState(null);
-  const [recoveredCount, setRecoveredCount] = useState(0);
+  const [practiceResult, setPracticeResult] = useState('');
+  const [practiceAttempt, setPracticeAttempt] = useState(0);
+  const [rechargedQuestion, setRechargedQuestion] = useState(null);
 
   // Printable Revision Sheet
   const [showWorksheet, setShowWorksheet] = useState(false);
@@ -90,6 +120,17 @@ export default function QuizGame() {
   const handleReloadNewQuestions = () => {
     const data = getQuestionsForLevel(landId, levelId, quizMedium);
     if (data) {
+      generation.current++;
+      feedbackTimers.current.forEach(clearTimeout);
+      feedbackTimers.current.clear();
+      waiting.current = [];
+      answered.current = false;
+      practiceLocked.current = false;
+      setMissedQuestions([]);
+      setPracticeResult('');
+      setRechargedQuestion(null);
+      setIsMasteryMode(false);
+      setPracticeAttempt(attempt => attempt + 1);
       setLevelData(data);
       setCurrentQuestionIndex(0);
       setSelectedOption(null);
@@ -113,14 +154,22 @@ export default function QuizGame() {
     setCompleted(false);
     setMissedQuestions([]);
     setIsMasteryMode(false);
-    setMasteryIndex(0);
-    setRecoveryIndex(0);
-    setRecoveredCount(0);
+    answered.current = false;
+    practiceLocked.current = false;
+    setPracticeResult('');
+    setRechargedQuestion(null);
   }, [landId, levelId, quizMedium]);
 
   const [reading, setReading] = useState(false);
   const [speechError, setSpeechError] = useState(false);
   const readRequest = useRef(0);
+  useEffect(() => {
+    if (paused) {
+      readRequest.current++;
+      setReading(false);
+      stopSpeech();
+    }
+  }, [paused, stopSpeech]);
   const questionId = levelData?.questions?.[currentQuestionIndex]?.id;
   useEffect(() => {
     setReading(false);
@@ -131,31 +180,16 @@ export default function QuizGame() {
     };
   }, [questionId, levelId, landId, isMuted, stopSpeech]);
 
-  // Timer Countdown
   useEffect(() => {
-    if (
-      reading || !levelData?.questions?.[currentQuestionIndex] ||
-      selectedOption ||
-      completed ||
-      showExplanation ||
-      isMasteryMode ||
-      energy <= 0
-    )
-      return;
-
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          handleTimeOut();
-          return 0;
-        }
-        return prev - 1;
-      });
+    if (paused || reading || !levelData?.questions?.[currentQuestionIndex] || answered.current ||
+      completed || showExplanation || isMasteryMode || rechargedQuestion || energy <= 0) return;
+    const timer = setTimeout(() => {
+      if (pauseRef.current || answered.current) return;
+      if (timeLeft <= 1) { setTimeLeft(0); handleTimeOut(); }
+      else setTimeLeft(timeLeft - 1);
     }, 1000);
-
-    return () => clearInterval(timer);
-  }, [reading, levelData, currentQuestionIndex, selectedOption, completed, showExplanation, isMasteryMode, energy]);
+    return () => clearTimeout(timer);
+  }, [paused, reading, timeLeft, levelData, currentQuestionIndex, selectedOption, completed, showExplanation, isMasteryMode, rechargedQuestion, energy]);
 
   const currentQuestion = levelData?.questions?.[currentQuestionIndex];
 
@@ -178,6 +212,8 @@ export default function QuizGame() {
   };
 
   const handleTimeOut = () => {
+    if (answered.current || pauseRef.current) return;
+    answered.current = true;
     playSound('wrong');
     loseEnergy();
 
@@ -201,6 +237,11 @@ export default function QuizGame() {
   };
 
   const handleAnswerSubmit = (isAnswerCorrect, userChoice, event) => {
+    if (!active.current || generation.current !== roundId) return;
+    if (pauseRef.current) {
+      waiting.current.push(() => handleAnswerSubmit(isAnswerCorrect, userChoice, event));
+      return;
+    }
     // Bot check: block synthetic / automated browser dispatch events
     if (event && !isHumanInteraction(event)) {
       return;
@@ -211,7 +252,8 @@ export default function QuizGame() {
       return;
     }
 
-    if (selectedOption || showExplanation) return;
+    if (answered.current || selectedOption || showExplanation) return;
+    answered.current = true;
 
     readRequest.current++;
     stopSpeech();
@@ -257,7 +299,7 @@ export default function QuizGame() {
         colors: ['#4ade80', '#fbbf24', '#60a5fa'],
       });
 
-      setTimeout(() => {
+      afterFeedback(() => {
         nextQuestion();
       }, 1800);
     } else {
@@ -271,22 +313,22 @@ export default function QuizGame() {
         });
       }
 
-      setTimeout(() => {
-        playSound('wrong');
-        loseEnergy();
+      playSound('wrong');
+      loseEnergy();
 
-        if (isEnglish) {
-          speakUKEnglish('Never mind! Let us check the correct answer.');
-        } else {
-          speakMalayalam('സാരമില്ല! നമുക്ക് ശരിയായ ഉത്തരം നോക്കാം.');
-        }
+      if (isEnglish) {
+        speakUKEnglish('Never mind! Let us check the correct answer.');
+      } else {
+        speakMalayalam('സാരമില്ല! നമുക്ക് ശരിയായ ഉത്തരം നോക്കാം.');
+      }
 
-        setShowExplanation(true);
-      }, 400);
+      setShowExplanation(true);
     }
   };
 
-  const nextQuestion = () => {
+  const nextQuestion = (remainingMisses = missedQuestions) => {
+    generation.current++;
+    answered.current = false;
     setSelectedOption(null);
     setIsCorrect(null);
     setShowExplanation(false);
@@ -300,11 +342,11 @@ export default function QuizGame() {
     } else {
       // Reached end of question list
       // REQUIREMENT 2: Without answering 100% of questions correctly, NEVER allow moving to the next level!
-      if (missedQuestions.length > 0) {
+      if (remainingMisses.length > 0) {
         // Switch to mastery mode where child must solve missed questions correctly
         setIsMasteryMode(true);
-        setMasteryIndex(0);
-        setMasterySelectedOption(null);
+        setPracticeResult('');
+        practiceLocked.current = false;
         if (isEnglish) {
           speakUKEnglish(
             'You must answer all questions correctly to complete this level! Let us solve the remaining questions.'
@@ -344,61 +386,6 @@ export default function QuizGame() {
     completeLevel(landId, levelId);
   };
 
-  // Helper to determine if a question has standard MCQ option objects
-  const isStandardMcq = (q) =>
-    Array.isArray(q?.options) &&
-    q.options.length > 0 &&
-    typeof q.options[0] === 'object' &&
-    q.options[0] !== null &&
-    'id' in q.options[0];
-
-  // --- REQUIREMENT 2: MASTERY SOLVING OF MISSED QUESTIONS ---
-  const activeMasteryQuestion = missedQuestions[masteryIndex];
-
-  const handleMasteryAnswer = (isAnswerCorrect, choiceId = null) => {
-    if (masterySelectedOption || !activeMasteryQuestion) return;
-    setMasterySelectedOption(choiceId || (isAnswerCorrect ? 'correct' : 'wrong'));
-
-    if (isAnswerCorrect) {
-      playSound('correct');
-      confetti({
-        particleCount: 80,
-        spread: 60,
-        origin: { y: 0.5 },
-      });
-
-      if (isEnglish) {
-        speakUKEnglish('Spot on! Correct answer!');
-      } else {
-        speakMalayalam('മിടുക്കൻ! ശരിയായ ഉത്തരം!');
-      }
-
-      setTimeout(() => {
-        // Remove correctly solved question from missed list
-        const remaining = missedQuestions.filter((q) => q.id !== activeMasteryQuestion.id);
-        setMissedQuestions(remaining);
-        setMasterySelectedOption(null);
-
-        if (remaining.length === 0) {
-          // All questions now 100% correctly solved!
-          triggerLevelVictory();
-        } else {
-          setMasteryIndex(0);
-        }
-      }, 1500);
-    } else {
-      playSound('wrong');
-      if (isEnglish) {
-        speakUKEnglish('Not quite. Review the hint and try again!');
-      } else {
-        speakMalayalam('ശ്രദ്ധിക്കൂ! സഹായക്കുറിപ്പ് നോക്കി ഒന്നുകൂടി ശ്രമിക്കൂ.');
-      }
-      setTimeout(() => {
-        setMasterySelectedOption(null);
-      }, 1200);
-    }
-  };
-
   const handleReturnNavigation = () => {
     if (isDaily) {
       navigate('/map');
@@ -416,310 +403,61 @@ export default function QuizGame() {
     }
   };
 
-  // --- ENERGY RECOVERY HANDLERS ---
-  const activeRecoveryQuestions =
-    missedQuestions.length > 0 ? missedQuestions : levelData?.questions ? [levelData.questions[0]] : [];
-  const activeRecoveryQuestion = activeRecoveryQuestions[recoveryIndex] || activeRecoveryQuestions[0];
-
-  const handleRecoveryAnswer = (isAnswerCorrect, choiceId = null) => {
-    if (recoverySelectedOption || !activeRecoveryQuestion) return;
-    setRecoverySelectedOption(choiceId || (isAnswerCorrect ? 'correct' : 'wrong'));
-
-    if (isAnswerCorrect) {
-      playSound('energyRecharge');
-      confetti({
-        particleCount: 80,
-        spread: 70,
-        origin: { y: 0.5 },
-        colors: ['#fbbf24', '#38bdf8', '#4ade80'],
-      });
-
-      const nextRecovered = recoveredCount + 1;
-      setRecoveredCount(nextRecovered);
-
-      if (isEnglish) {
-        speakUKEnglish('Energy recharged!');
-      } else {
-        speakMalayalam('മിടുക്കൻ! ഊർജ്ജം വീണ്ടെടുത്തു!');
-      }
-
-      setTimeout(() => {
-        setRecoverySelectedOption(null);
-        if (recoveryIndex < activeRecoveryQuestions.length - 1) {
-          setRecoveryIndex((prev) => prev + 1);
-        } else {
-          refillEnergy();
-          setMissedQuestions([]);
-          setRecoveryIndex(0);
-          setRecoveredCount(0);
-          setTimeLeft(30);
-          setShowExplanation(false);
-          setSelectedOption(null);
-          playSound('levelUp');
-        }
-      }, 1500);
-    } else {
+  // Review the question that used the last cell, or the first missed question at level end.
+  const recharging = energy === 0 || Boolean(rechargedQuestion);
+  const practiceQuestion = recharging ? (rechargedQuestion || currentQuestion) : missedQuestions[0];
+  const practice = practiceQuestion && (recharging || isMasteryMode);
+  function checkPractice(correct) {
+    if (!active.current || practiceLocked.current || !practiceQuestion) return;
+    if (pauseRef.current) { waiting.current.push(() => checkPractice(correct)); return; }
+    practiceLocked.current = true;
+    setPracticeResult(correct ? 'correct' : 'wrong');
+    if (!correct) {
       playSound('wrong');
-      if (isEnglish) {
-        speakUKEnglish('Review the hint and try again.');
-      } else {
-        speakMalayalam('സഹായക്കുറിപ്പ് നോക്കി ഒന്നുകൂടി ശ്രമിക്കൂ.');
-      }
-      setTimeout(() => {
-        setRecoverySelectedOption(null);
-      }, 1200);
+      return;
     }
-  };
-
-
-
-  // =========================================================================
-  // VIEW: ENERGY EXHAUSTED -> RECHARGE & LEARN SESSION
-  // =========================================================================
-  if (energy <= 0) {
-    return (
-      <div lang={isEnglish ? 'en' : 'ml'} className="quiz-studio min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 sm:p-6 text-white select-none relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-950/40 via-slate-950 to-slate-950 pointer-events-none" />
-
-        <motion.div
-          initial={{ scale: 0.85, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          className="bg-slate-900 border-4 border-amber-500 rounded-[2.5rem] max-w-lg w-full p-6 sm:p-8 shadow-2xl relative z-10 flex flex-col items-center"
-        >
-          <div className="relative mb-3">
-            <div className="w-20 h-20 rounded-full bg-amber-500/20 border-4 border-amber-400 flex items-center justify-center text-4xl animate-bounce">
-              ⚡
-            </div>
-          </div>
-
-          <h2 className="text-2xl sm:text-3xl font-black text-amber-400 font-chembakam text-center mb-1">
-            {isEnglish ? 'Recharge Your Energy! ⚡' : 'ഊർജ്ജം വീണ്ടെടുക്കാം!'}
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-300 font-bold text-center mb-5">
-            {isEnglish
-              ? 'Recharge & Learn Challenge • Answer correctly to regain energy!'
-              : 'Recharge & Learn Challenge • ശരിയായ ഉത്തരം കണ്ടെത്തി ഊർജ്ജം വീണ്ടെടുക്കൂ!'}
-          </p>
-
-          <div className="flex items-center space-x-2 bg-slate-800 px-4 py-2 rounded-full border border-slate-700 mb-6">
-            <span className="text-xs font-black text-slate-400 uppercase tracking-wider mr-1">
-              Energy:
-            </span>
-            {[...Array(5)].map((_, i) => (
-              <Zap
-                key={i}
-                size={22}
-                className={
-                  i < recoveredCount
-                    ? 'fill-amber-400 text-amber-400 animate-pulse'
-                    : 'text-slate-600'
-                }
-              />
-            ))}
-          </div>
-
-          {activeRecoveryQuestion && (
-            <div className="w-full bg-slate-800/90 border-2 border-slate-700 rounded-2xl p-5 mb-5 shadow-inner">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-black text-amber-400 bg-amber-950/80 px-2.5 py-0.5 rounded-full border border-amber-700">
-                  {isEnglish
-                    ? `Question ${recoveryIndex + 1}/${activeRecoveryQuestions.length}`
-                    : `പഠന ചോദ്യം ${recoveryIndex + 1}/${activeRecoveryQuestions.length}`}
-                </span>
-                <span className="text-xs text-slate-400 font-bold">
-                  {isEnglish ? 'Touch right answer 💡' : 'ശരിയുത്തരം തൊടൂ 💡'}
-                </span>
-              </div>
-
-              <h3 className="text-lg sm:text-xl font-black text-white mb-3 font-chembakam leading-relaxed">
-                {activeRecoveryQuestion.text}
-              </h3>
-
-              <div className="bg-amber-950/40 border-l-4 border-amber-400 p-3 rounded-r-xl mb-4 text-xs sm:text-sm text-amber-200">
-                <span className="font-bold">{isEnglish ? '💡 Learning Note: ' : '💡 പഠനക്കുറിപ്പ്: '}</span>
-                {activeRecoveryQuestion.explanation ||
-                  (isEnglish
-                    ? 'Read the question carefully and choose the correct answer.'
-                    : 'ചോദ്യം ശ്രദ്ധയോടെ വായിച്ചുനോക്കി ശരിയായ ഉത്തരം തിരഞ്ഞെടുക്കൂ.')}
-              </div>
-
-              {isStandardMcq(activeRecoveryQuestion) ? (
-                <div className="grid grid-cols-2 gap-2.5">
-                  {activeRecoveryQuestion.options.map((opt) => {
-                    const isChosen = recoverySelectedOption === opt.id;
-                    const isRightAnswer = opt.id === activeRecoveryQuestion.correct;
-                    let btnBg = 'bg-slate-700 hover:bg-slate-600 text-white border-slate-600';
-
-                    if (isChosen) {
-                      btnBg = isRightAnswer
-                        ? 'bg-emerald-600 text-white border-emerald-400 scale-102'
-                        : 'bg-rose-600 text-white border-rose-400';
-                    }
-
-                    return (
-                      <button
-                        key={opt.id}
-                        onClick={() =>
-                          handleRecoveryAnswer(opt.id === activeRecoveryQuestion.correct, opt.id)
-                        }
-                        disabled={!!recoverySelectedOption}
-                        className={`p-3 rounded-xl border-2 font-bold text-sm transition-all flex items-center space-x-2 text-left ${btnBg}`}
-                      >
-                        <span className="w-6 h-6 rounded-full bg-black/30 flex items-center justify-center text-xs flex-shrink-0">
-                          {opt.id.toUpperCase()}
-                        </span>
-                        <span className="line-clamp-2">{opt.text}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="w-full">
-                  <InteractiveQuestionRenderer
-                    isEnglish={isEnglish}
-                    key={activeRecoveryQuestion.id}
-                    question={activeRecoveryQuestion}
-                    onAnswer={(isCorrect) => handleRecoveryAnswer(isCorrect)}
-                    disabled={!!recoverySelectedOption}
-                  />
-                </div>
-              )}
-            </div>
-          )}
-
-          <button
-            onClick={() => {
-              refillEnergy();
-              setMissedQuestions([]);
-              setTimeLeft(30);
-              setShowExplanation(false);
-              setSelectedOption(null);
-              playSound('energyRecharge');
-            }}
-            className="w-full bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-black py-3.5 px-6 rounded-2xl shadow-cartoon text-base active:translate-y-1 transition-all flex items-center justify-center space-x-2 border-2 border-white"
-          >
-            <RotateCcw size={20} />
-            <span>{isEnglish ? 'Full Recharge & Continue (⚡)' : 'മുഴുവൻ ഊർജ്ജവും നിറച്ച് തുടരുക (Full Recharge ⚡)'}</span>
-          </button>
-
-          <button
-            onClick={handleReturnNavigation}
-            className="mt-4 text-slate-400 font-bold hover:text-white text-sm"
-          >
-            {isEnglish ? '← Return to Map' : '← തിരികെ മാപ്പിലേക്ക് (Return to Map)'}
-          </button>
-        </motion.div>
-      </div>
-    );
+    if (recharging) setRechargedQuestion(practiceQuestion);
+    earnEnergy();
+    playSound('energyRecharge');
   }
 
-  // =========================================================================
-  // VIEW: REQUIREMENT 2 - MASTERY MODE (SOLVE ALL MISSED QUESTIONS TO PASS)
-  // =========================================================================
-  if (isMasteryMode && activeMasteryQuestion) {
-    return (
-      <div lang={isEnglish ? 'en' : 'ml'} className="quiz-studio min-h-screen bg-slate-950 flex flex-col items-center justify-center p-4 sm:p-6 text-white select-none relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-indigo-950/40 via-slate-950 to-slate-950 pointer-events-none" />
-
-        <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          className="bg-slate-900 border-4 border-indigo-500 rounded-[2.5rem] max-w-lg w-full p-6 sm:p-8 shadow-2xl relative z-10 flex flex-col items-center"
-        >
-          <div className="w-16 h-16 rounded-full bg-indigo-500/20 border-4 border-indigo-400 flex items-center justify-center text-3xl mb-3 animate-pulse">
-            🎯
-          </div>
-
-          <h2 className="text-2xl sm:text-3xl font-black text-indigo-400 text-center mb-1 font-chembakam">
-            {isEnglish ? 'Master Remaining Questions! 🎯' : 'ബാക്കിയുള്ള ചോദ്യങ്ങൾ ശരിയാക്കൂ! 🎯'}
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-300 font-bold text-center mb-5">
-            {isEnglish
-              ? 'All questions must be answered correctly to complete this level!'
-              : 'ഈ ലെവൽ പൂർത്തിയാക്കാൻ എല്ലാ ചോദ്യങ്ങൾക്കും ശരിയായ ഉത്തരം നൽകണം!'}
-          </p>
-
-          <div className="w-full bg-slate-800 border-2 border-slate-700 rounded-2xl p-5 mb-5 shadow-inner">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-black text-indigo-400 bg-indigo-950 px-2.5 py-0.5 rounded-full border border-indigo-700">
-                {isEnglish
-                  ? `Remaining: ${missedQuestions.length}`
-                  : `ബാക്കിയുള്ള ചോദ്യങ്ങൾ: ${missedQuestions.length}`}
-              </span>
-              <span className="text-xs text-amber-300 font-bold">
-                {isEnglish ? 'Choose correct answer' : 'ശരിയുത്തരം തൊടൂ 💡'}
-              </span>
-            </div>
-
-            <h3 className="text-lg sm:text-xl font-black text-white mb-3 font-chembakam leading-relaxed">
-              {activeMasteryQuestion.text}
-            </h3>
-
-            <div className="bg-indigo-950/40 border-l-4 border-indigo-400 p-3 rounded-r-xl mb-4 text-xs sm:text-sm text-indigo-200">
-              <span className="font-bold">{isEnglish ? '💡 Hint / Learning Note: ' : '💡 പഠനക്കുറിപ്പ്: '}</span>
-              {activeMasteryQuestion.explanation ||
-                (isEnglish
-                  ? 'Think carefully and select the right answer.'
-                  : 'ചോദ്യം വീണ്ടും ശ്രദ്ധിച്ച് ശരിയായ ഉത്തരം തിരഞ്ഞെടുക്കൂ.')}
-            </div>
-
-            {isStandardMcq(activeMasteryQuestion) ? (
-              <div className="grid grid-cols-2 gap-2.5">
-                {activeMasteryQuestion.options.map((opt) => {
-                  const isChosen = masterySelectedOption === opt.id;
-                  const isRightAnswer = opt.id === activeMasteryQuestion.correct;
-                  let btnBg = 'bg-slate-700 hover:bg-slate-600 text-white border-slate-600';
-
-                  if (isChosen) {
-                    btnBg = isRightAnswer
-                      ? 'bg-emerald-600 text-white border-emerald-400 scale-102'
-                      : 'bg-rose-600 text-white border-rose-400';
-                  }
-
-                  return (
-                    <button
-                      key={opt.id}
-                      onClick={() =>
-                        handleMasteryAnswer(opt.id === activeMasteryQuestion.correct, opt.id)
-                      }
-                      disabled={!!masterySelectedOption}
-                      className={`p-3 rounded-xl border-2 font-bold text-sm transition-all flex items-center space-x-2 text-left ${btnBg}`}
-                    >
-                      <span className="w-6 h-6 rounded-full bg-black/30 flex items-center justify-center text-xs flex-shrink-0">
-                        {opt.id.toUpperCase()}
-                      </span>
-                      <span className="line-clamp-2">{opt.text}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="w-full">
-                <InteractiveQuestionRenderer
-                  isEnglish={isEnglish}
-                  key={activeMasteryQuestion.id}
-                  question={activeMasteryQuestion}
-                  onAnswer={(isCorrect) => handleMasteryAnswer(isCorrect)}
-                  disabled={!!masterySelectedOption}
-                />
-              </div>
-            )}
-          </div>
-
-          <button
-            onClick={handleReturnNavigation}
-            className="text-slate-400 hover:text-white font-bold text-sm"
-          >
-            {isEnglish ? '← Return to Map' : '← തിരികെ മാപ്പിലേക്ക് (Return to Map)'}
-          </button>
-        </motion.div>
-      </div>
-    );
+  function continuePractice() {
+    if (!practiceLocked.current) return;
+    practiceLocked.current = false;
+    setPracticeResult('');
+    setPracticeAttempt(attempt => attempt + 1);
+    if (practiceResult !== 'correct') return;
+    const remaining = missedQuestions.filter(question => question.id !== practiceQuestion.id);
+    setMissedQuestions(remaining);
+    if (recharging) {
+      setRechargedQuestion(null);
+      nextQuestion(remaining);
+    } else if (!remaining.length) triggerLevelVictory();
   }
 
-  // =========================================================================
-  // VIEW: LEVEL COMPLETED VICTORY SCREEN (ONLY REACHED UPON 100% CORRECT)
-  // =========================================================================
+  if (practice) {
+    return <main className="energy-review" lang={isEnglish ? 'en' : 'ml'}><section className="energy-lesson">
+      <header><h2>{recharging
+        ? (isEnglish ? 'Recharge your energy' : 'ഊർജ്ജം വീണ്ടെടുക്കാം')
+        : (isEnglish ? 'Practise once more' : 'ഒരിക്കൽക്കൂടി പരിശീലിക്കാം')}</h2>
+        <EnergyMeter energy={energy} english={isEnglish} /></header>
+      <p>{isEnglish ? 'Read the hint and try again. A correct answer restores one energy cell, up to five.' :
+        'സൂചന വായിച്ച് വീണ്ടും ശ്രമിക്കൂ. ശരിയുത്തരം നൽകിയാൽ ഒരു യൂണിറ്റ് ഊർജ്ജം വീണ്ടെടുക്കാം. പരമാവധി അഞ്ച്.'}</p>
+      {practiceQuestion.explanation && <p className="study-note">{practiceQuestion.explanation}</p>}
+      <div className="study-question">
+        <h3>{practiceQuestion.text || practiceQuestion.instruction || practiceQuestion.title}</h3>
+        <InteractiveQuestionRenderer key={practiceQuestion.id + ':' + practiceAttempt}
+          question={practiceQuestion} isEnglish={isEnglish} selectedOption={practiceResult || null}
+          result={practiceResult} disabled={Boolean(practiceResult)} onAnswer={checkPractice} />
+      </div>
+      {practiceResult && <><p role="status">{practiceResult === 'correct'
+        ? (isEnglish ? 'You got it! Your energy is ' + energy + '/5.' : 'ശരിയുത്തരം! ഇപ്പോഴത്തെ ഊർജ്ജം ' + energy + '/5.')
+        : (isEnglish ? 'Take another look at the hint. You can try again.' : 'സൂചന ഒന്നുകൂടി വായിച്ച് വീണ്ടും ശ്രമിക്കൂ.')}</p>
+        <button className="energy-continue" onClick={continuePractice}>{practiceResult === 'correct'
+          ? (isEnglish ? 'Continue' : 'തുടരാം') : (isEnglish ? 'Try again' : 'വീണ്ടും ശ്രമിക്കാം')}</button></>}
+    </section></main>;
+  }
+
   if (completed) {
     const nextLevel = parseInt(levelId) + 1;
     const hasNextLevel = nextLevel <= getLevelCount(landId) && !isDaily;
@@ -891,20 +629,7 @@ export default function QuizGame() {
           <ArrowLeft size={28} />
         </button>
 
-        <div className="flex items-center space-x-1.5 bg-black/50 px-3 py-2 rounded-full border border-amber-400/40 shadow-inner">
-          <span className="text-xs font-black text-amber-300 mr-1 hidden sm:inline">ENERGY</span>
-          {[...Array(5)].map((_, i) => (
-            <Zap
-              key={i}
-              size={24}
-              className={`filter drop-shadow-md transition-all ${
-                i < energy
-                  ? 'fill-amber-400 text-amber-400 scale-100 animate-pulse'
-                  : 'text-slate-600 scale-90'
-              }`}
-            />
-          ))}
-        </div>
+        <EnergyMeter energy={energy} english={isEnglish} />
 
         <div
           className={`font-mono text-xl sm:text-2xl font-black px-4 py-2 rounded-full border-2 border-white/50 shadow-cartoon transition-colors ${
@@ -1053,7 +778,7 @@ export default function QuizGame() {
             </p>
 
             <button
-              onClick={nextQuestion}
+              onClick={() => nextQuestion()}
               className="w-full bg-candy-green hover:bg-candy-green/90 text-white font-black py-4 rounded-2xl shadow-cartoon text-xl active:translate-y-1 border-b-4 border-green-700 transition-all"
             >
               {isEnglish ? 'Continue ➔' : 'തുടരാം ➔ (Continue)'}

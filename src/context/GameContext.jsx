@@ -1,5 +1,7 @@
 import { getLevelCount } from '../data/questions';
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { withParentPin, PARENT_KEY, CLOCK_KEY } from '../utils/familyControls';
+import { normalizeEnergy, MAX_ENERGY } from '../utils/energy';
 import { sanitizeText } from '../utils/security';
 import { subscribeToContentUpdates } from '../services/contentSync';
 
@@ -36,7 +38,31 @@ const getLocalState = () => {
 };
 
 export const GameProvider = ({ children }) => {
-  const localData = getLocalState() || {};
+  const [session, setSession] = useState(0);
+  useEffect(() => {
+    function onReset(event) {
+      if (event.storageArea === localStorage && event.key === STORAGE_KEY && event.newValue === null)
+        setSession(previous => previous + 1);
+    }
+    window.addEventListener('storage', onReset);
+    return () => window.removeEventListener('storage', onReset);
+  }, []);
+
+  function resetProfile(pin) {
+    return withParentPin(pin, () => {
+      localStorage.removeItem(PARENT_KEY);
+      localStorage.removeItem(CLOCK_KEY);
+      localStorage.removeItem('orukkam_muted');
+      localStorage.removeItem(STORAGE_KEY);
+      setSession(previous => previous + 1);
+    });
+  }
+
+  return <GameSession key={session} resetProfile={resetProfile}>{children}</GameSession>;
+};
+
+const GameSession = ({ children, resetProfile }) => {
+  const [localData] = useState(() => getLocalState() || {});
 
   // Student Identity & Device Registration
   const [isRegistered, setIsRegistered] = useState(Boolean(localData.isRegistered));
@@ -49,13 +75,7 @@ export const GameProvider = ({ children }) => {
   // Game Progress
   const [xp, setXp] = useState(typeof localData.xp === 'number' ? localData.xp : 0);
   // Energy points (Replacing hearts with energy ⚡)
-  const [energy, setEnergy] = useState(
-    typeof localData.energy === 'number'
-      ? localData.energy
-      : typeof localData.hearts === 'number'
-      ? localData.hearts
-      : 5
-  );
+  const [energy, setEnergy] = useState(() => normalizeEnergy(localData.energy ?? localData.hearts));
   const [avatar, setAvatar] = useState(localData.avatar || 'tiger');
   const [progress, setProgress] = useState(localData.progress || DEFAULT_PROGRESS);
 
@@ -130,18 +150,8 @@ export const GameProvider = ({ children }) => {
     setXp(previous => previous + amount);
   };
 
-  // Energy mechanics: deduct 1 energy on wrong answer
-  const loseEnergy = () => {
-    setEnergy((prev) => {
-      const next = Math.max(0, prev - 1);
-      return next;
-    });
-  };
-
-  // Energy mechanics: refill to maximum 5
-  const refillEnergy = () => {
-    setEnergy(5);
-  };
+  const loseEnergy = () => setEnergy(previous => Math.max(0, previous - 1));
+  const earnEnergy = () => setEnergy(previous => Math.min(MAX_ENERGY, previous + 1));
 
   const completeLevel = (landId, levelId) => {
     if (!landId || landId === 'daily') {
@@ -210,8 +220,7 @@ export const GameProvider = ({ children }) => {
         hearts: energy, // Alias for backward compatibility
         loseEnergy,
         loseHeart: loseEnergy, // Alias for backward compatibility
-        refillEnergy,
-        refillHearts: refillEnergy, // Alias for backward compatibility
+        earnEnergy,
         avatar,
         setAvatar,
         progress,
@@ -222,6 +231,7 @@ export const GameProvider = ({ children }) => {
         updateLevelStatus,
         getLevelStatus,
         saveProfile,
+        resetProfile,
       }}
     >
       {children}

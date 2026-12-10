@@ -15,7 +15,6 @@ class ErrorBoundary extends React.Component {
   }
 
   handleReset = () => {
-    localStorage.clear();
     window.location.reload();
   };
 
@@ -25,7 +24,7 @@ class ErrorBoundary extends React.Component {
         <div className="min-h-screen bg-candy-red flex flex-col items-center justify-center text-white p-8 text-center">
           <h1 className="text-4xl font-black mb-4">Oups! Something broke. 🧩</h1>
           <p className="mb-8 text-lg opacity-90">
-            The machine got jammed. Let&apos;s try resetting the game data.
+            Please reopen the game to try again.
           </p>
           <div className="bg-black/20 p-4 rounded-xl mb-8 font-mono text-sm text-left w-full max-w-md overflow-auto">
             {this.state.error?.toString()}
@@ -34,7 +33,7 @@ class ErrorBoundary extends React.Component {
             onClick={this.handleReset}
             className="bg-white text-candy-red px-8 py-4 rounded-full font-black text-xl shadow-cartoon hover:scale-105 transition"
           >
-            Reset Game Data 🔄
+            Reopen game
           </button>
         </div>
       );

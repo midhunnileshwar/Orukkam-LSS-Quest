@@ -5,7 +5,7 @@ import { ArrowLeft } from 'lucide-react';
 import { SubjectTrail, useQuestTravel, worlds } from '../components/QuestJourney';
 import EnglishCamp from '../components/EnglishCamp';
 import { useGame } from '../context/GameContext';
-import { getAvatarEmoji } from '../data/avatars';
+import AvatarPortrait from '../components/AvatarPortrait';
 
 export default function LandView() {
   const { landId } = useParams();
@@ -37,8 +37,6 @@ export default function LandView() {
     );
   }
 
-  const avatarEmoji = getAvatarEmoji(avatar);
-
   return (
     <div
       className={`subject-trail min-h-screen bg-slate-50 flex flex-col relative overflow-hidden select-none`}
@@ -62,7 +60,7 @@ export default function LandView() {
 
         {/* Avatar indicator in header */}
         <div className="flex items-center space-x-2 bg-slate-50 px-3 py-1 rounded-full border border-slate-200">
-          <span className="text-2xl">{avatarEmoji}</span>
+          <AvatarPortrait id={avatar} size={32} />
           <span className="font-bold text-xs text-slate-700 max-w-[80px] truncate">
             {name || (isEnglish ? 'Learner' : 'കുട്ടി')}
           </span>

@@ -35,6 +35,16 @@ export default function Welcome() {
   };
 
   const handleStart = () => {
+    // Request fullscreen inside the tap so the browser still has user activation.
+    const page = document.documentElement;
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      try {
+        const enter = page.requestFullscreen || page.webkitRequestFullscreen;
+        enter?.call(page)?.catch(() => {});
+      } catch {
+        // Embedded browsers can still open the subject map.
+      }
+    }
     playSound('pop');
 
     confetti({
@@ -68,7 +78,6 @@ export default function Welcome() {
         </header>
         <section className="welcome-hero">
           <div className="hero-copy">
-            <p className="section-label">St. Ann’s A U P School · Nileshwar</p>
             <h1>
               {isEnglish ? 'Learn through' : 'കളിച്ചുകൊണ്ട്'}{' '}
               <em>{isEnglish ? 'discovery.' : 'പഠിക്കാം.'}</em>

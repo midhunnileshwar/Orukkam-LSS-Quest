@@ -1,12 +1,12 @@
 import { getLevelCount } from '../data/questions';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Award, ArrowUpRight, LogOut, Volume2, VolumeX } from 'lucide-react';
+import { Award, ArrowUpRight, Volume2, VolumeX } from 'lucide-react';
 
 import { useGame } from '../context/GameContext';
 import { useSound } from '../context/SoundContext';
 import PortalBrand from '../components/PortalBrand';
-import { getAvatarEmoji } from '../data/avatars';
+import AvatarPortrait from '../components/AvatarPortrait';
 
 export default function HomeMap() {
   const navigate = useNavigate();
@@ -59,7 +59,7 @@ export default function HomeMap() {
             onClick={() => navigate('/profile')}
             aria-label={isEnglish ? 'My profile' : 'എന്റെ പ്രൊഫൈൽ'}
           >
-            {getAvatarEmoji(avatar)} <span>{name}</span>
+            <AvatarPortrait id={avatar} size={32} /> <span>{name}</span>
           </button>
           <button
             aria-label={isEnglish ? 'Toggle sound' : 'ശബ്ദം ക്രമീകരിക്കാം'}
@@ -70,9 +70,6 @@ export default function HomeMap() {
             }}
           >
             {isMuted ? <VolumeX /> : <Volume2 />}
-          </button>
-          <button aria-label={isEnglish ? 'Home' : 'ഹോം'} onClick={() => navigate('/')}>
-            <LogOut />
           </button>
         </div>
       </header>

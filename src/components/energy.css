@@ -1,0 +1,111 @@
+.energy-meter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 5px 8px;
+  border-radius: 12px;
+  background: #fff6d8;
+  border: 1px solid #e1c56b;
+  color: #73510c;
+  font: 800 0.8rem/1 Nunito, system-ui, sans-serif;
+}
+.energy-cells {
+  display: flex;
+  gap: 2px;
+}
+.energy-cells i {
+  display: block;
+  width: 8px;
+  height: 17px;
+  border-radius: 3px;
+  border: 1px solid #b99c66;
+}
+.energy-cells .charged {
+  background: linear-gradient(#ffe184, #eba628);
+}
+.energy-cells .empty {
+  background: #fff;
+}
+.energy-cells .gain {
+  animation: cell-gain 0.55s ease-out;
+}
+.energy-cells .loss {
+  animation: cell-loss 0.45s ease-out;
+}
+@keyframes cell-gain {
+  45% {
+    transform: scale(1.28);
+    box-shadow: 0 0 9px #e7b750;
+  }
+}
+@keyframes cell-loss {
+  35% {
+    transform: translateY(2px);
+    background: #ffc5bb;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .energy-cells .gain,
+  .energy-cells .loss {
+    animation: none;
+  }
+}
+.energy-review {
+  min-height: calc(100dvh - var(--dock-space));
+  background: #edf4ec;
+  color: #263f37;
+  display: grid;
+  place-items: center;
+  padding: 20px 14px;
+}
+.energy-lesson {
+  width: min(100%, 570px);
+  border: 1px solid #d8e4d9;
+  border-radius: 24px;
+  padding: clamp(16px, 4vw, 28px);
+  background: #fffefa;
+}
+.energy-lesson header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.energy-lesson h2 {
+  font-size: clamp(1.35rem, 4vw, 1.8rem);
+  font-weight: 850;
+}
+.energy-lesson p {
+  margin: 12px 0;
+}
+.energy-lesson .study-note {
+  padding: 13px 16px;
+  background: #fff1cc;
+  border-radius: 12px;
+}
+.energy-lesson .study-question {
+  padding: 14px;
+  background: #26364b;
+  color: #fff;
+  border-radius: 18px;
+}
+.study-question h3 {
+  font-size: 1.05rem;
+  font-weight: 750;
+  margin-bottom: 10px;
+}
+.study-question .answer-tile {
+  color: #283a42;
+}
+.energy-continue {
+  min-height: 44px;
+  padding: 10px 20px;
+  color: white;
+  background: #366653;
+  font-weight: 750;
+  border-radius: 12px;
+}
