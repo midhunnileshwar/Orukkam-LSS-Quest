@@ -14,9 +14,7 @@ export default function OddOneOutView({ question, onAnswer, disabled }) {
     setSelectedWord(word);
 
     const isCorrect = word.toLowerCase().trim() === targetOdd;
-    setTimeout(() => {
-      onAnswer(isCorrect, word, e);
-    }, 600);
+    onAnswer(isCorrect, word, e);
   };
 
   return (

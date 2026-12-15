@@ -50,3 +50,13 @@ export function reviewAnswer(q, english) {
   }
   return q.correct || '';
 }
+
+// Older teacher imports used a fixed option letter as the entire explanation.
+// Display the answer text instead, even when the same question is dealt again.
+export function learningNote(question, english) {
+  const note = question.explanation?.trim();
+  if (question.options && /^(?:ശരിയായ ഉത്തരം|Correct answer):\s*[a-d]\.?$/i.test(note)) {
+    return reviewAnswer(question, english);
+  }
+  return note;
+}

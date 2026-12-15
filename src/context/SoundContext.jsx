@@ -197,18 +197,8 @@ export const SoundProvider = ({ children }) => {
         }
 
         case 'wrong': {
-          // Low gentle buzz (non-punishing)
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(180, now);
-          osc.frequency.linearRampToValueAtTime(110, now + 0.25);
-          gain.gain.setValueAtTime(0.2, now);
-          gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
-          osc.start(now);
-          osc.stop(now + 0.25);
+          playNote(ctx, 493.88, now, 0.24);
+          playNote(ctx, 392, now + 0.13, 0.38);
           break;
         }
 

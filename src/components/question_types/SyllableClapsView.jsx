@@ -14,9 +14,7 @@ export default function SyllableClapsView({ question, onAnswer, disabled }) {
     setSelectedCount(count);
 
     const isCorrect = count === target;
-    setTimeout(() => {
-      onAnswer(isCorrect, count, e);
-    }, 600);
+    onAnswer(isCorrect, count, e);
   };
 
   return (
@@ -48,7 +46,7 @@ export default function SyllableClapsView({ question, onAnswer, disabled }) {
 
       {/* 1, 2, 3, 4 Clap Buttons */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-lg mx-auto">
-        {[1, 2, 3, 4].map((num) => {
+        {question.counts.map((num) => {
           const isSelected = selectedCount === num;
           const isTarget = num === target;
 

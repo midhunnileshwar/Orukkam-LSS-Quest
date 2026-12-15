@@ -10,10 +10,10 @@ export default function StandardMcqView({ question, selectedOption, result, onAn
 
   return (
     <div className="grid grid-cols-2 gap-4 sm:gap-6 w-full place-items-center">
-      {(question.options || []).map((option) => (
+      {(question.options || []).map((option, index) => (
         <GearButton
           key={option.id}
-          option={option.id.toUpperCase()}
+          option={String.fromCharCode(65 + index)}
           text={option.text}
           isSelected={selectedOption === option.id}
           result={selectedOption === option.id ? result : null}

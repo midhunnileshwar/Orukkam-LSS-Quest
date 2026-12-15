@@ -14,9 +14,7 @@ export default function ConversationBranchingView({ question, onAnswer, disabled
     setSelected(optionId);
 
     const isCorrect = optionId === question.correct;
-    setTimeout(() => {
-      onAnswer(isCorrect, optionId, e);
-    }, 500);
+    onAnswer(isCorrect, optionId, e);
   };
 
   return (
@@ -40,7 +38,7 @@ export default function ConversationBranchingView({ question, onAnswer, disabled
 
       {/* Reply Speech Bubbles */}
       <div className="space-y-3 pt-1">
-        {(question.options || []).map((opt) => {
+        {(question.options || []).map((opt, index) => {
           const isSelected = selected === opt.id;
           const isTarget = opt.id === question.correct;
 
@@ -61,7 +59,7 @@ export default function ConversationBranchingView({ question, onAnswer, disabled
               }`}
             >
               <span className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center font-black text-xs flex-shrink-0 mt-0.5">
-                {opt.id.toUpperCase()}
+                {String.fromCharCode(65 + index)}
               </span>
               <span className="leading-relaxed flex-1">{opt.text}</span>
             </motion.button>

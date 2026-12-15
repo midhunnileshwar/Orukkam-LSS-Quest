@@ -13,9 +13,7 @@ export default function EmotionSliderView({ question, onAnswer, disabled }) {
     setSelected(emotionId);
 
     const isCorrect = emotionId === question.correct;
-    setTimeout(() => {
-      onAnswer(isCorrect, emotionId, e);
-    }, 500);
+    onAnswer(isCorrect, emotionId, e);
   };
 
   return (

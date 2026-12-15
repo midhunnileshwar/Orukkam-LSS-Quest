@@ -14,9 +14,7 @@ export default function MissingLetterView({ question, onAnswer, disabled }) {
     setSelectedLetter(letter);
 
     const isCorrect = letter.toUpperCase() === target;
-    setTimeout(() => {
-      onAnswer(isCorrect, letter, e);
-    }, 500);
+    onAnswer(isCorrect, letter, e);
   };
 
   return (

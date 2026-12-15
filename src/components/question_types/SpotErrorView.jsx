@@ -24,16 +24,10 @@ export default function SpotErrorView({ question, onAnswer, disabled }) {
     if (isErrorWord) {
       setPoppedWord(word);
       setWrongTappedWord(null);
-      // Wait a brief moment for the pop animation before resolving
-      setTimeout(() => {
-        onAnswer(true, word, e);
-      }, 900);
     } else {
       setWrongTappedWord(idx);
-      setTimeout(() => {
-        onAnswer(false, word, e);
-      }, 500);
     }
+    onAnswer(isErrorWord, word, e);
   };
 
   return (

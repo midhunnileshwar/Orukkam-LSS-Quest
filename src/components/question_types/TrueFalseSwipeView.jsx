@@ -5,6 +5,8 @@ import { Check, X } from 'lucide-react';
 export default function TrueFalseSwipeView({ question, onAnswer, disabled, isEnglish }) {
   const [answered, setAnswered] = useState(null);
 
+  const [left, right] = question.decisions;
+  const label = (value) => (isEnglish ? (value ? 'True' : 'False') : value ? 'ശരി' : 'തെറ്റ്');
   const x = useMotionValue(0);
 
   useEffect(() => {
@@ -12,28 +14,22 @@ export default function TrueFalseSwipeView({ question, onAnswer, disabled, isEng
     x.set(0);
   }, [question.id, x]);
   const rotate = useTransform(x, [-200, 200], [-20, 20]);
-  const background = useTransform(
-    x,
-    [-150, 0, 150],
-    ['rgba(239, 68, 68, 0.4)', 'rgba(30, 41, 59, 0.95)', 'rgba(16, 185, 129, 0.4)']
-  );
+  const background = useTransform(x, [-150, 0, 150], ['#58448f', '#26364b', '#58448f']);
 
   const handleDecision = (userBool, e) => {
     if (disabled || answered !== null) return;
     setAnswered(userBool);
 
     const isCorrect = userBool === question.isTrue;
-    setTimeout(() => {
-      onAnswer(isCorrect, userBool, e);
-    }, 500);
+    onAnswer(isCorrect, userBool, e);
   };
 
   const handleDragEnd = (_, info) => {
     if (disabled || answered !== null) return;
     if (info.offset.x > 100) {
-      handleDecision(true);
+      handleDecision(right);
     } else if (info.offset.x < -100) {
-      handleDecision(false);
+      handleDecision(left);
     }
   };
 
@@ -41,7 +37,7 @@ export default function TrueFalseSwipeView({ question, onAnswer, disabled, isEng
     <div className="w-full space-y-5 text-center">
       <div>
         <span className="text-xs font-black uppercase tracking-wider text-cyan-400 bg-cyan-950/80 px-3 py-1 rounded-full border border-cyan-800">
-          ⚡ Statement Slasher: Swipe or Tap True / False!
+          {isEnglish ? 'Swipe or tap your answer' : 'ഉത്തരം തിരഞ്ഞെടുക്കൂ'}
         </span>
       </div>
 
@@ -63,47 +59,35 @@ export default function TrueFalseSwipeView({ question, onAnswer, disabled, isEng
           {question.statement}
         </p>
         <p className="text-[11px] text-slate-400 mt-4 italic">
-          👈 Swipe LEFT for False • Swipe RIGHT for True 👉
+          ← {label(left)} · {label(right)} →
         </p>
       </motion.div>
 
       {/* Big Action Buttons */}
       <div className="grid grid-cols-2 gap-4 max-w-md mx-auto pt-2">
-        <motion.button
-          type="button"
-          whileHover={!disabled ? { scale: 1.05 } : {}}
-          whileTap={!disabled ? { scale: 0.95 } : {}}
-          disabled={disabled || answered !== null}
-          onClick={(e) => handleDecision(false, e)}
-          className={`py-4 px-5 rounded-2xl border-4 font-black text-base sm:text-lg flex items-center justify-center space-x-2 shadow-xl transition-all cursor-pointer ${
-            answered === false
-              ? question.isTrue === false
-                ? 'bg-emerald-500 border-emerald-300 text-white'
-                : 'bg-red-600 border-red-400 text-white'
-              : 'bg-red-950/80 hover:bg-red-900 border-red-500 text-red-200'
-          }`}
-        >
-          <X size={22} />
-          <span>{isEnglish ? 'FALSE' : 'FALSE (തെറ്റ്)'}</span>
-        </motion.button>
-
-        <motion.button
-          type="button"
-          whileHover={!disabled ? { scale: 1.05 } : {}}
-          whileTap={!disabled ? { scale: 0.95 } : {}}
-          disabled={disabled || answered !== null}
-          onClick={(e) => handleDecision(true, e)}
-          className={`py-4 px-5 rounded-2xl border-4 font-black text-base sm:text-lg flex items-center justify-center space-x-2 shadow-xl transition-all cursor-pointer ${
-            answered === true
-              ? question.isTrue === true
-                ? 'bg-emerald-500 border-emerald-300 text-white'
-                : 'bg-red-600 border-red-400 text-white'
-              : 'bg-emerald-950/80 hover:bg-emerald-900 border-emerald-500 text-emerald-200'
-          }`}
-        >
-          <Check size={22} />
-          <span>{isEnglish ? 'TRUE' : 'TRUE (ശരി)'}</span>
-        </motion.button>
+        {question.decisions.map((value) => {
+          const Icon = value ? Check : X;
+          return (
+            <motion.button
+              key={String(value)}
+              type="button"
+              whileTap={{ scale: 0.96 }}
+              disabled={disabled || answered !== null}
+              onClick={(event) => handleDecision(value, event)}
+              className={
+                'answer-tile justify-center ' +
+                (answered !== value
+                  ? 'answer-idle'
+                  : value === question.isTrue
+                  ? 'answer-correct'
+                  : 'answer-wrong')
+              }
+            >
+              <Icon size={22} />
+              <span>{label(value)}</span>
+            </motion.button>
+          );
+        })}
       </div>
     </div>
   );

@@ -16,12 +16,7 @@ export default function MatchFollowingView({ question, onAnswer, disabled }) {
   // Left items stay in original order
   const leftItems = useMemo(() => pairs.map((p) => p.left), [pairs]);
 
-  // Right items are deterministically shuffled so user must actively match
-  const rightItems = useMemo(() => {
-    const rights = pairs.map((p) => p.right);
-    // Reverse/rotate to avoid identical initial alignment
-    return rights.length > 2 ? [rights[1], rights[0], ...rights.slice(2)].reverse() : rights.reverse();
-  }, [pairs]);
+  const rightItems = question.rightItems;
 
   // Selected left item currently waiting for right pair
   const [selectedLeft, setSelectedLeft] = useState(null);

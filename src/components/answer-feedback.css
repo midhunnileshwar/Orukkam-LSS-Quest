@@ -1,0 +1,314 @@
+.answer-feedback {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  background: #241d4659;
+  backdrop-filter: blur(4px);
+  color: #312653;
+  text-align: center;
+  font-family: Nunito, 'Anek Malayalam', system-ui, sans-serif;
+  animation: feedback-fade 0.18s 0.18s both;
+}
+.feedback-card {
+  --sky: #c9baff;
+  position: relative;
+  background: #fffefa;
+  width: min(100%, 440px);
+  min-width: 0;
+  margin: auto;
+  padding: 0 clamp(16px, 5vw, 26px) 24px;
+  border: 5px solid white;
+  border-radius: 32px;
+  overflow: hidden;
+  box-shadow: 0 6px #ded7f6, 0 22px 56px #261a5845;
+  outline: none;
+  animation: feedback-arrive 0.38s 0.18s cubic-bezier(0.2, 0.9, 0.33, 1.18) both;
+}
+.feedback-win .feedback-card {
+  --sky: #86e2c7;
+  width: min(100%, 355px);
+}
+.feedback-sky {
+  height: clamp(104px, 21vh, 150px);
+  margin: 0 clamp(-26px, -5vw, -16px) 10px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(var(--sky), #fffefa);
+}
+.feedback-rays,
+.feedback-stars {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.feedback-rays {
+  background: repeating-conic-gradient(from 8deg, #ffffff35 0 10deg, transparent 11deg 23deg);
+  mask-image: radial-gradient(ellipse, black, transparent 80%);
+}
+.feedback-buddy {
+  position: relative;
+  width: clamp(82px, 16vh, 112px);
+  aspect-ratio: 1;
+  animation: buddy-nod 0.72s 0.36s both;
+}
+.feedback-buddy .avatar-portrait {
+  display: block;
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px white, 0 8px 16px #3c27562b;
+}
+.feedback-buddy > span:last-child {
+  position: absolute;
+  bottom: -4%;
+  right: -9%;
+  background: #ffda68;
+  color: #774209;
+  display: grid;
+  place-items: center;
+  width: 43%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 4px solid white;
+  box-shadow: 0 3px 8px #50276525;
+  animation: feedback-stamp 0.4s 0.54s both;
+}
+.feedback-win .feedback-buddy {
+  animation-name: buddy-jump;
+}
+.feedback-win .feedback-buddy > span:last-child {
+  background: #108462;
+  color: white;
+}
+.feedback-stars svg {
+  position: absolute;
+  width: 8%;
+  height: auto;
+  top: 24%;
+  left: 17%;
+  color: #ffbd37;
+  stroke: #fff9de;
+  transform: rotate(-18deg);
+  filter: drop-shadow(0 2px 1px #85471832);
+  animation: feedback-spark 0.62s 0.44s both;
+}
+.feedback-stars svg:nth-child(2) {
+  left: 74%;
+  top: 45%;
+  width: 9%;
+  transform: rotate(18deg);
+}
+.feedback-stars svg:nth-child(3) {
+  left: 23%;
+  top: 67%;
+  width: 5%;
+  color: #fa879d;
+}
+.feedback-stars svg:nth-child(4) {
+  left: 71%;
+  top: 18%;
+  width: 5%;
+  color: white;
+}
+.feedback-stars svg:nth-child(5) {
+  left: 9%;
+  top: 54%;
+  width: 4%;
+  color: white;
+}
+.feedback-stars svg:nth-child(6) {
+  left: 86%;
+  top: 25%;
+  width: 4%;
+  color: #ff937e;
+}
+.feedback-card h2 {
+  font-size: clamp(1.6rem, 6vw, 2.1rem);
+  font-weight: 900;
+  line-height: 1.25;
+}
+.feedback-reward,
+.feedback-next,
+.feedback-fast,
+.feedback-note > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 850;
+}
+.feedback-reward {
+  margin: 14px auto 4px;
+  width: fit-content;
+  font-size: 1.45rem;
+  padding: 7px 20px;
+  border-radius: 32px;
+  background: #ffedb4;
+  color: #75440c;
+  animation: feedback-stamp 0.38s 0.4s both;
+}
+.feedback-reward svg {
+  color: #ffb613;
+  stroke: #c6780b;
+}
+.feedback-fast {
+  color: #346855;
+  margin-top: 12px;
+  font-size: 0.94rem;
+}
+.feedback-note {
+  margin-top: 14px;
+  background: #eff8f2;
+  color: #155542;
+  border-radius: 18px;
+  padding: 14px 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.feedback-note > div {
+  font-size: 0.92rem;
+}
+.feedback-note strong {
+  display: block;
+  font-size: 1.17rem;
+  margin-top: 4px;
+  font-weight: 850;
+}
+.feedback-note ol {
+  text-align: left;
+  list-style: decimal;
+  padding-left: 1.5em;
+  font-weight: 650;
+}
+.feedback-note li {
+  padding: 4px 0 0 3px;
+}
+.feedback-note li::marker {
+  color: #18775d;
+  font-weight: 850;
+}
+.feedback-note p {
+  color: #384353;
+  margin: 10px 0 0;
+  border-top: 1px dashed #abcdbd;
+  padding-top: 10px;
+  font-weight: 650;
+}
+.feedback-next {
+  background: linear-gradient(#7253be, #563c9b);
+  color: white;
+  border-radius: 16px;
+  width: 100%;
+  min-height: 50px;
+  font-size: 1.1rem;
+  margin-top: 18px;
+  box-shadow: 0 4px #3c286f;
+  transition: transform 0.15s;
+}
+.answer-feedback:where(:has([role='status'])) {
+  animation: feedback-fade 0.18s 0.18s both, feedback-fade 0.18s 1.92s reverse forwards;
+}
+.feedback-next:hover {
+  transform: translateY(-2px);
+}
+.feedback-next:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px #3c286f;
+}
+.answer-correct {
+  animation: feedback-stamp 0.3s ease-out;
+}
+.answer-wrong {
+  animation: answer-tilt 0.28s ease-out;
+}
+@keyframes feedback-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes feedback-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.89);
+  }
+}
+@keyframes buddy-jump {
+  0% {
+    transform: translateY(10px) scale(0.8);
+  }
+  42% {
+    transform: translateY(-9px) rotate(8deg) scale(1.07);
+  }
+  70% {
+    transform: translateY(3px) rotate(-3deg);
+  }
+}
+@keyframes buddy-nod {
+  0%,
+  60% {
+    transform: rotate(-7deg);
+  }
+  30% {
+    transform: translateY(5px) rotate(3deg);
+  }
+}
+@keyframes feedback-stamp {
+  0% {
+    transform: scale(0.8);
+  }
+  60% {
+    transform: scale(1.1);
+  }
+}
+@keyframes feedback-spark {
+  from {
+    transform: translateY(20px) scale(0.15);
+    opacity: 0;
+  }
+  65% {
+    transform: translateY(-5px) rotate(24deg) scale(1.25);
+  }
+}
+@keyframes answer-tilt {
+  30% {
+    transform: rotate(-2deg);
+  }
+  70% {
+    transform: rotate(2deg);
+  }
+}
+@media (max-height: 550px) {
+  .feedback-card {
+    padding-bottom: 14px;
+  }
+  .feedback-sky {
+    height: 75px;
+    margin-bottom: 0;
+  }
+  .feedback-buddy {
+    width: 58px;
+  }
+  .feedback-buddy svg {
+    width: 15px;
+    height: 15px;
+  }
+  .feedback-card h2 {
+    font-size: 1.4rem;
+  }
+  .feedback-note,
+  .feedback-next {
+    margin-top: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .answer-feedback,
+  .answer-feedback *,
+  .answer-correct,
+  .answer-wrong {
+    animation: none;
+  }
+}

@@ -1,9 +1,8 @@
 import { getLevelCount } from '../data/questions';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
-  Zap,
   Volume2,
   Printer,
   X,
@@ -16,12 +15,17 @@ import { useSound } from '../context/SoundContext';
 import { getQuestionsForLevel } from '../data/questions';
 import { QuestResult, useQuestTravel } from '../components/QuestJourney';
 import { questionNarration } from '../utils/narration';
-import { reviewAnswer } from '../utils/reviewAnswer';
+import { learningNote, reviewAnswer } from '../utils/reviewAnswer';
 import { usePlayPaused } from '../components/PlayBreak';
+import AnswerFeedback from '../components/AnswerFeedback';
+import { questionChoices } from '../utils/questionChoices';
 import EnergyMeter from '../components/EnergyMeter';
 import confetti from 'canvas-confetti';
 import { isHumanInteraction, checkRateLimit } from '../utils/security';
 import InteractiveQuestionRenderer from '../components/question_types/InteractiveQuestionRenderer';
+
+// Remember only the last displayed order for each question during this visit.
+const lastOrders = new Map();
 
 export default function QuizGame() {
   const { landId, levelId } = useParams();
@@ -66,6 +70,7 @@ export default function QuizGame() {
     earnEnergy,
     completeLevel,
     name,
+    avatar,
     medium,
     lastContentUpdate,
   } = useGame();
@@ -81,14 +86,14 @@ export default function QuizGame() {
 
   // Quiz State
   const [selectedOption, setSelectedOption] = useState(null);
-  const [isCorrect, setIsCorrect] = useState(null);
-  const [showExplanation, setShowExplanation] = useState(false);
+  const showExplanation = result === 'wrong' || result === 'timeout';
   const [completed, setCompleted] = useState(false);
 
   // Requirement 2: Tracking missed questions to enforce 100% correct answers
   const [missedQuestions, setMissedQuestions] = useState([]);
   const [isMasteryMode, setIsMasteryMode] = useState(false);
   const [practiceResult, setPracticeResult] = useState('');
+  const [practiceChoice, setPracticeChoice] = useState(null);
   const [practiceAttempt, setPracticeAttempt] = useState(0);
   const [rechargedQuestion, setRechargedQuestion] = useState(null);
 
@@ -134,7 +139,6 @@ export default function QuizGame() {
       setLevelData(data);
       setCurrentQuestionIndex(0);
       setSelectedOption(null);
-      setShowExplanation(false);
       setResult(null);
       setTimeLeft(30);
       setLiveUpdateAlert(false);
@@ -150,7 +154,6 @@ export default function QuizGame() {
     setSelectedOption(null);
     setResult(null);
     setTotalXpGained(0);
-    setShowExplanation(false);
     setCompleted(false);
     setMissedQuestions([]);
     setIsMasteryMode(false);
@@ -202,7 +205,7 @@ export default function QuizGame() {
       return;
     }
     setSpeechError(false);
-    const started = speakText(questionNarration(currentQuestion), isEnglish ? 'en-IN' : 'ml-IN', error => {
+    const started = speakText(questionNarration(view), isEnglish ? 'en-IN' : 'ml-IN', error => {
       if (request !== readRequest.current) return;
       setReading(false);
       if (error && error !== 'interrupted' && error !== 'canceled') setSpeechError(true);
@@ -214,6 +217,7 @@ export default function QuizGame() {
   const handleTimeOut = () => {
     if (answered.current || pauseRef.current) return;
     answered.current = true;
+    setResult('timeout');
     playSound('wrong');
     loseEnergy();
 
@@ -231,9 +235,6 @@ export default function QuizGame() {
     } else {
       speakMalayalam('സമയം കഴിഞ്ഞു! ഉത്തരം ശ്രദ്ധിക്കൂ.');
     }
-
-    setResult('wrong');
-    setShowExplanation(true);
   };
 
   const handleAnswerSubmit = (isAnswerCorrect, userChoice, event) => {
@@ -258,10 +259,8 @@ export default function QuizGame() {
     readRequest.current++;
     stopSpeech();
     setReading(false);
-    setSelectedOption(userChoice || 'answered');
-    playSound('click');
+    setSelectedOption(userChoice ?? 'answered');
 
-    setIsCorrect(isAnswerCorrect);
     setResult(isAnswerCorrect ? 'correct' : 'wrong');
 
     if (isAnswerCorrect) {
@@ -284,7 +283,7 @@ export default function QuizGame() {
         speakUKEnglish(ukPraises[Math.floor(Math.random() * ukPraises.length)]);
       } else {
         const mlPraises = [
-          'മിടുക്കൻ! ശരിയായ ഉത്തരം!',
+          'മിടുക്ക്! ശരിയായ ഉത്തരം!',
           'സൂപ്പർ! വളരെ നന്ന്!',
           'അസ്സലായിരിക്കുന്നു!',
           'ഗ്രേറ്റ് ജോബ്!',
@@ -292,16 +291,9 @@ export default function QuizGame() {
         speakMalayalam(mlPraises[Math.floor(Math.random() * mlPraises.length)]);
       }
 
-      confetti({
-        particleCount: 120,
-        spread: 80,
-        origin: { y: 0.6 },
-        colors: ['#4ade80', '#fbbf24', '#60a5fa'],
-      });
-
       afterFeedback(() => {
         nextQuestion();
-      }, 1800);
+      }, 2100);
     } else {
       // Wrong answer - Log question for mastery enforcement
       if (currentQuestion) {
@@ -321,8 +313,6 @@ export default function QuizGame() {
       } else {
         speakMalayalam('സാരമില്ല! നമുക്ക് ശരിയായ ഉത്തരം നോക്കാം.');
       }
-
-      setShowExplanation(true);
     }
   };
 
@@ -330,8 +320,6 @@ export default function QuizGame() {
     generation.current++;
     answered.current = false;
     setSelectedOption(null);
-    setIsCorrect(null);
-    setShowExplanation(false);
     setResult(null);
     setFastAnswerBonus(false);
     setEarnedXp(0);
@@ -406,11 +394,31 @@ export default function QuizGame() {
   // Review the question that used the last cell, or the first missed question at level end.
   const recharging = energy === 0 || Boolean(rechargedQuestion);
   const practiceQuestion = recharging ? (rechargedQuestion || currentQuestion) : missedQuestions[0];
-  const practice = practiceQuestion && (recharging || isMasteryMode);
-  function checkPractice(correct) {
+  const practice = Boolean(practiceQuestion && !showExplanation && (recharging || isMasteryMode));
+  const visibleQuestion = completed ? null : practice ? practiceQuestion : currentQuestion;
+  // Deal once per attempt, independent of countdown, audio, energy and screen-break updates.
+  const { view, order } = useMemo(
+    () => questionChoices(visibleQuestion, lastOrders.get(visibleQuestion?.id)),
+    [visibleQuestion, practice, practiceAttempt]
+  );
+  useEffect(() => {
+    if (order) lastOrders.set(visibleQuestion.id, order);
+  }, [visibleQuestion, order]);
+
+  function continueAfterMiss() {
+    if (!showExplanation || pauseRef.current) return;
+    if (energy === 0) {
+      // Acknowledge the explanation before presenting this same question for a recharge.
+      setResult(null);
+      setSelectedOption(null);
+    } else nextQuestion();
+  }
+
+  function checkPractice(correct, choice) {
     if (!active.current || practiceLocked.current || !practiceQuestion) return;
-    if (pauseRef.current) { waiting.current.push(() => checkPractice(correct)); return; }
+    if (pauseRef.current) { waiting.current.push(() => checkPractice(correct, choice)); return; }
     practiceLocked.current = true;
+    setPracticeChoice(choice);
     setPracticeResult(correct ? 'correct' : 'wrong');
     if (!correct) {
       playSound('wrong');
@@ -422,7 +430,8 @@ export default function QuizGame() {
   }
 
   function continuePractice() {
-    if (!practiceLocked.current) return;
+    if (!practiceLocked.current || pauseRef.current) return;
+    setPracticeChoice(null);
     practiceLocked.current = false;
     setPracticeResult('');
     setPracticeAttempt(attempt => attempt + 1);
@@ -436,6 +445,7 @@ export default function QuizGame() {
   }
 
   if (practice) {
+    const hint = learningNote(practiceQuestion, isEnglish);
     return <main className="energy-review" lang={isEnglish ? 'en' : 'ml'}><section className="energy-lesson">
       <header><h2>{recharging
         ? (isEnglish ? 'Recharge your energy' : 'ഊർജ്ജം വീണ്ടെടുക്കാം')
@@ -443,18 +453,17 @@ export default function QuizGame() {
         <EnergyMeter energy={energy} english={isEnglish} /></header>
       <p>{isEnglish ? 'Read the hint and try again. A correct answer restores one energy cell, up to five.' :
         'സൂചന വായിച്ച് വീണ്ടും ശ്രമിക്കൂ. ശരിയുത്തരം നൽകിയാൽ ഒരു യൂണിറ്റ് ഊർജ്ജം വീണ്ടെടുക്കാം. പരമാവധി അഞ്ച്.'}</p>
-      {practiceQuestion.explanation && <p className="study-note">{practiceQuestion.explanation}</p>}
-      <div className="study-question">
+      {hint && <p className="study-note">{hint}</p>}
+      <div className="study-question" inert={practiceResult ? '' : undefined}>
         <h3>{practiceQuestion.text || practiceQuestion.instruction || practiceQuestion.title}</h3>
         <InteractiveQuestionRenderer key={practiceQuestion.id + ':' + practiceAttempt}
-          question={practiceQuestion} isEnglish={isEnglish} selectedOption={practiceResult || null}
+          question={view} isEnglish={isEnglish} selectedOption={practiceChoice}
           result={practiceResult} disabled={Boolean(practiceResult)} onAnswer={checkPractice} />
       </div>
-      {practiceResult && <><p role="status">{practiceResult === 'correct'
-        ? (isEnglish ? 'You got it! Your energy is ' + energy + '/5.' : 'ശരിയുത്തരം! ഇപ്പോഴത്തെ ഊർജ്ജം ' + energy + '/5.')
-        : (isEnglish ? 'Take another look at the hint. You can try again.' : 'സൂചന ഒന്നുകൂടി വായിച്ച് വീണ്ടും ശ്രമിക്കൂ.')}</p>
-        <button className="energy-continue" onClick={continuePractice}>{practiceResult === 'correct'
-          ? (isEnglish ? 'Continue' : 'തുടരാം') : (isEnglish ? 'Try again' : 'വീണ്ടും ശ്രമിക്കാം')}</button></>}
+      {practiceResult && (
+        <AnswerFeedback avatar={avatar} english={isEnglish} question={practiceQuestion}
+          result={practiceResult} energy={energy} practice onContinue={continuePractice} />
+      )}
     </section></main>;
   }
 
@@ -620,7 +629,7 @@ export default function QuizGame() {
       />
 
       {/* Top Bar with Energy Bolts */}
-      <div className="w-full p-4 flex justify-between items-center text-white z-10 relative max-w-2xl">
+      <div inert={result ? '' : undefined} className="w-full p-4 flex justify-between items-center text-white z-10 relative max-w-2xl">
         <button
           onClick={handleReturnNavigation}
           className="p-3 bg-white/20 rounded-full hover:bg-white/30 transition shadow-lg border-2 border-white/10 active:scale-95"
@@ -645,7 +654,7 @@ export default function QuizGame() {
       </div>
 
       {/* Question Card */}
-      <div className="flex-1 w-full max-w-lg px-4 py-2 flex flex-col justify-center relative z-10">
+      <div inert={result ? '' : undefined} className="flex-1 w-full max-w-lg px-4 py-2 flex flex-col justify-center relative z-10">
         {/* Real-Time Teacher Update Notification Banner */}
         <AnimatePresence>
           {liveUpdateAlert && (
@@ -719,73 +728,21 @@ export default function QuizGame() {
         <div className="w-full relative">
           <InteractiveQuestionRenderer
             isEnglish={isEnglish}
-            key={currentQuestion.id}
-            question={currentQuestion}
+            key={currentQuestion.id + ':' + roundId}
+            question={view}
             selectedOption={selectedOption}
             result={result}
             onAnswer={handleAnswerSubmit}
-            disabled={!!selectedOption || showExplanation}
+            disabled={Boolean(result)}
           />
-
-          <AnimatePresence>
-            {selectedOption && isCorrect && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.5, y: 50 }}
-                animate={{ opacity: 1, scale: 1, y: -40 }}
-                exit={{ opacity: 0, y: -80 }}
-                transition={{ duration: 0.7, type: 'spring' }}
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none flex flex-col items-center z-50"
-              >
-                <div className="text-6xl mb-1 animate-bounce">🌟</div>
-                <div className="bg-white/95 backdrop-blur-sm px-6 py-2 rounded-full border-4 border-candy-yellow shadow-2xl flex flex-col items-center">
-                  {fastAnswerBonus && (
-                    <span className="text-candy-red font-black text-sm animate-pulse">
-                      ⚡ FAST ANSWER!
-                    </span>
-                  )}
-                  <span className="text-candy-green font-black text-2xl">+{earnedXp} XP!</span>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
         </div>
       </div>
 
-      {/* Explanation Modal */}
-      <AnimatePresence>
-        {showExplanation && (
-          <motion.div
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%' }}
-            transition={{ type: 'spring', damping: 25, stiffness: 250 }}
-            className="fixed bottom-0 left-0 right-0 bg-white rounded-t-[2.5rem] p-6 shadow-[0_-10px_40px_rgba(0,0,0,0.3)] z-50 border-t-8 border-candy-red max-w-xl mx-auto"
-          >
-            <div className="w-16 h-1.5 bg-slate-200 rounded-full mx-auto mb-4" />
-
-            <div className="flex items-center space-x-3 mb-3">
-              <Zap className="text-candy-red fill-current animate-pulse" size={28} />
-              <h3 className="text-2xl font-black text-slate-800">
-                {isEnglish ? 'Let us check the answer! 💡' : 'ശരിയായ ഉത്തരം നോക്കാം! 💡'}
-              </h3>
-            </div>
-
-            <p className="text-slate-700 text-base sm:text-lg font-bold mb-6 leading-relaxed bg-red-50 p-4 rounded-2xl border-l-4 border-candy-red">
-              {currentQuestion.explanation ||
-                (isEnglish
-                  ? 'Good try! Look at the explanation carefully.'
-                  : 'ശ്രമിച്ചത് നല്ല കാര്യം! അടുത്ത ചോദ്യത്തിൽ കൂടുതൽ ശ്രദ്ധിക്കാം.')}
-            </p>
-
-            <button
-              onClick={() => nextQuestion()}
-              className="w-full bg-candy-green hover:bg-candy-green/90 text-white font-black py-4 rounded-2xl shadow-cartoon text-xl active:translate-y-1 border-b-4 border-green-700 transition-all"
-            >
-              {isEnglish ? 'Continue ➔' : 'തുടരാം ➔ (Continue)'}
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {result && (
+        <AnswerFeedback avatar={avatar} english={isEnglish} question={currentQuestion}
+          result={result} xp={earnedXp} fast={fastAnswerBonus} energy={energy}
+          onContinue={showExplanation ? continueAfterMiss : undefined} />
+      )}
     </div>
   );
 }
