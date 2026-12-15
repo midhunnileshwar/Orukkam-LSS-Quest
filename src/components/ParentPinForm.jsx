@@ -17,7 +17,16 @@ const errors = {
     'ഈ ബ്രൗസറിൽ PIN സൂക്ഷിക്കാനോ പരിശോധിക്കാനോ കഴിഞ്ഞില്ല.',
   ],
 };
-export default function ParentPinForm({ english, setup = false, submit, label, cancel, children }) {
+export default function ParentPinForm({
+  english,
+  setup = false,
+  submit,
+  label,
+  cancel,
+  beforeFields,
+  validate,
+  children,
+}) {
   const [pin, setPin] = useState('');
   const [repeat, setRepeat] = useState('');
   const [error, setError] = useState('');
@@ -31,7 +40,7 @@ export default function ParentPinForm({ english, setup = false, submit, label, c
   }, []);
   async function handle(event) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || (validate && !validate())) return;
     setBusy(true);
     try {
       const result = await submit(pin, repeat);
@@ -64,6 +73,7 @@ export default function ParentPinForm({ english, setup = false, submit, label, c
   }
   return (
     <form className="family-form" onSubmit={handle}>
+      {beforeFields}
       {field(pin, setPin, english ? 'Parent PIN' : 'രക്ഷിതാവിന്റെ PIN')}
       {setup &&
         field(repeat, setRepeat, english ? 'Enter the PIN again' : 'PIN ഒരിക്കൽക്കൂടി നൽകൂ')}

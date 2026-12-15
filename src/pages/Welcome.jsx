@@ -9,7 +9,7 @@ import TeacherAuth from '../components/TeacherAuth';
 
 export default function Welcome() {
   const navigate = useNavigate();
-  const { medium } = useGame();
+  const { medium, profileReady } = useGame();
   const { playSound, speakUKEnglish, speakMalayalam } = useSound();
 
   const isEnglish = medium === 'english';
@@ -60,7 +60,7 @@ export default function Welcome() {
       speakMalayalam('ഒരുക്കം ക്വസ്റ്റിലേക്ക് സ്വാഗതം!');
     }
 
-    navigate('/map');
+    navigate(profileReady ? '/map' : '/setup');
   };
 
   return (

@@ -1,0 +1,218 @@
+.registration {
+  min-height: calc(100dvh - var(--dock-space));
+  display: grid;
+  place-items: center;
+  padding: clamp(12px, 4vw, 40px);
+  color: #302b43;
+  background: linear-gradient(145deg, #efeaf9, #f8f5ee 55%, #e4f3eb);
+  font-family: Nunito, 'Anek Malayalam', system-ui, sans-serif;
+}
+
+.registration-card {
+  width: min(100%, 920px);
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  overflow: hidden;
+  background: #fffefa;
+  border: 1px solid #e1dce9;
+  border-radius: 28px;
+  box-shadow: 0 15px 50px #30244914;
+}
+
+.registration-art {
+  position: relative;
+  display: grid;
+  align-items: start;
+  background: #e4f1e7;
+  min-height: 168px;
+}
+
+.registration-art .portal-brand {
+  position: relative;
+  z-index: 1;
+  justify-self: start;
+  margin: 18px;
+  border-radius: 16px;
+  padding: 8px 13px 8px 8px;
+  color: #28453e;
+  background: #fffefa;
+}
+
+.registration-art > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.registration-content {
+  min-width: 0;
+  padding: clamp(18px, 4vw, 38px);
+}
+.registration-progress {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 22px;
+}
+.registration-progress li {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  color: #62586f;
+  background: #f2eff6;
+  border-radius: 10px;
+}
+.registration-progress li[aria-current='step'] {
+  background: #e8def8;
+  color: #543687;
+}
+.registration-progress li[data-complete='true'] {
+  background: #e1f1e7;
+  color: #306551;
+}
+.registration-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  color: #483869;
+}
+.registration-heading svg {
+  flex-shrink: 0;
+}
+.registration-heading h1 {
+  font-size: clamp(1.45rem, 4vw, 2rem);
+  line-height: 1.25;
+  font-weight: 850;
+}
+.registration-heading h1:focus {
+  outline: none;
+}
+
+.setup-form,
+.setup-medium,
+.setup-field {
+  display: grid;
+  gap: 10px;
+}
+.setup-medium button {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  padding: 13px 16px;
+  border: 1px solid #d9d4e2;
+  border-radius: 14px;
+  background: #f8f6fb;
+  font-weight: 800;
+  text-align: start;
+}
+.setup-medium button[aria-pressed='true'],
+.setup-companions button[aria-pressed='true'] {
+  border-color: #675299;
+  color: #49346e;
+  background: #f1ebfa;
+}
+.setup-field {
+  font-weight: 750;
+}
+.registration .setup-field input {
+  min-height: 46px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #a8a0b4;
+  border-radius: 12px;
+  background: #fff;
+  letter-spacing: normal;
+}
+.registration .family-form .setup-consent {
+  display: flex;
+}
+.setup-consent {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #eef6f0;
+}
+.registration .setup-consent input {
+  min-height: auto;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  padding: 0;
+  accent-color: #3c735b;
+}
+.setup-privacy,
+.setup-pin-note {
+  font-size: 0.92rem;
+  color: #505765;
+}
+.setup-pin-note {
+  margin-top: 4px;
+}
+
+.setup-companions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.setup-companions button {
+  padding: 5px;
+  border: 2px solid transparent;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  font-weight: 750;
+}
+.setup-companions .avatar-portrait {
+  max-width: 100px;
+  border-radius: 12px;
+}
+
+.setup-next,
+.setup-back,
+.setup-listen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-weight: 800;
+  border-radius: 12px;
+}
+.setup-next {
+  justify-self: start;
+  margin-top: 4px;
+  color: white;
+  background: #554282;
+}
+.setup-listen,
+.setup-back {
+  justify-self: start;
+  color: #554282;
+}
+.setup-back {
+  margin-top: 7px;
+}
+.registration :is(button, input):focus-visible {
+  outline: 2px solid #675299;
+  outline-offset: 2px;
+}
+.registration .setup-error {
+  color: #902c30;
+  font-weight: 700;
+}
+
+@media (max-width: 700px) {
+  .registration-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .registration-art > img {
+    object-position: center 44%;
+  }
+}

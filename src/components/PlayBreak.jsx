@@ -11,7 +11,6 @@ import {
   registerPin,
   tickClock,
 } from '../utils/familyControls';
-import { useGame } from '../context/GameContext';
 import { useSound } from '../context/SoundContext';
 import './play-break.css';
 
@@ -19,7 +18,6 @@ const PauseContext = createContext(false);
 export const usePlayPaused = () => useContext(PauseContext);
 
 export default function PlayBreak({ home, english, children }) {
-  const { saveProfile } = useGame();
   const { stopSpeech } = useSound();
   const [registered, setRegistered] = useState(hasParentPin);
   const [clock, setClock] = useState(readClock);
@@ -27,7 +25,6 @@ export default function PlayBreak({ home, english, children }) {
   const [hidden, setHidden] = useState(document.hidden);
   const [unlock, setUnlock] = useState(false);
   const [minutes, setMinutes] = useState(5);
-  const [setupEnglish, setSetupEnglish] = useState(english);
   const last = useRef(null);
   const breakActive = !home && registered && clock.breakUntil > now;
   useEffect(() => {
@@ -75,26 +72,22 @@ export default function PlayBreak({ home, english, children }) {
 
   if (!home && !registered) {
     return (
-      <section className="family-page" lang={setupEnglish ? 'en' : 'ml'}>
+      <section className="family-page" lang={english ? 'en' : 'ml'}>
         <div className="family-card">
           <ShieldCheck className="family-icon" />
-          <button className="family-language" onClick={() => setSetupEnglish(!setupEnglish)}>
-            {setupEnglish ? 'മലയാളം' : 'English'}
-          </button>
-          <h1>{setupEnglish ? 'Set a parent PIN' : 'രക്ഷിതാവിന്റെ PIN സജ്ജമാക്കാം'}</h1>
+          <h1>{english ? 'Set a parent PIN' : 'രക്ഷിതാവിന്റെ PIN സജ്ജമാക്കാം'}</h1>
           <p>
-            {setupEnglish
+            {english
               ? 'Parent or guardian: choose four digits and enter them twice. Remember your PIN. You will need it to add play time or erase the profile. After 20 minutes of play, the game pauses for 5 minutes.'
               : 'രക്ഷിതാവ് നാല് അക്കങ്ങളുള്ള PIN തിരഞ്ഞെടുത്ത് രണ്ടുതവണ നൽകുക. ഈ PIN ഓർത്തുവയ്ക്കുക. കളിസമയം കൂട്ടാനും പ്രൊഫൈൽ മായ്ക്കാനും ഇത് വേണം. 20 മിനിറ്റ് കളിച്ചാൽ 5 മിനിറ്റ് ഇടവേള ലഭിക്കും.'}
           </p>
           <ParentPinForm
             setup
-            english={setupEnglish}
-            label={setupEnglish ? 'Save PIN and continue' : 'PIN സൂക്ഷിച്ച് തുടരാം'}
+            english={english}
+            label={english ? 'Save PIN and continue' : 'PIN സൂക്ഷിച്ച് തുടരാം'}
             submit={async (pin, again) => {
               const result = await registerPin(pin, again);
               if (result === 'ok') {
-                await saveProfile({ medium: setupEnglish ? 'english' : 'malayalam' });
                 setRegistered(true);
               }
               return result;

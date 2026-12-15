@@ -58,10 +58,10 @@ export const GameProvider = ({ children }) => {
     });
   }
 
-  return <GameSession key={session} resetProfile={resetProfile}>{children}</GameSession>;
+  return <GameSession key={session} initialLearnerPath={session ? '/setup' : '/'} resetProfile={resetProfile}>{children}</GameSession>;
 };
 
-const GameSession = ({ children, resetProfile }) => {
+const GameSession = ({ children, initialLearnerPath, resetProfile }) => {
   const [localData] = useState(() => getLocalState() || {});
 
   // Student Identity & Device Registration
@@ -206,6 +206,8 @@ const GameSession = ({ children, resetProfile }) => {
   return (
     <GameContext.Provider
       value={{
+        profileReady: Boolean(isRegistered && name && parentName && parentConsent),
+        initialLearnerPath,
         isRegistered,
         name,
         setName,

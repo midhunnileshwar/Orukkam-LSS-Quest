@@ -108,8 +108,8 @@ export default function Profile() {
           <h2>{english ? 'Reset this profile' : 'പ്രൊഫൈൽ ആദ്യം മുതൽ തുടങ്ങാം'}</h2>
           <p>
             {english
-              ? 'This clears your learner profile, levels, XP and preferences in this browser.'
-              : 'ഈ ബ്രൗസറിൽ സൂക്ഷിച്ചിരിക്കുന്ന പ്രൊഫൈൽ, പൂർത്തിയാക്കിയ ലെവലുകൾ, XP, ക്രമീകരണങ്ങൾ എന്നിവ മായും.'}
+              ? 'This clears your learner profile, levels, XP and preferences in this browser. You’ll register again after the reset.'
+              : 'ഈ ബ്രൗസറിൽ സൂക്ഷിച്ചിരിക്കുന്ന പ്രൊഫൈൽ, പൂർത്തിയാക്കിയ ലെവലുകൾ, XP, ക്രമീകരണങ്ങൾ എന്നിവ മായും. റീസെറ്റിന് ശേഷം വീണ്ടും രജിസ്റ്റർ ചെയ്യണം.'}
           </p>
           {confirming ? (
             <div role="group" aria-labelledby="reset-question">

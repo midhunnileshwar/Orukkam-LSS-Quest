@@ -30,13 +30,6 @@
 .family-card p {
   margin-bottom: 16px;
 }
-.family-language {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  padding: 8px;
-  text-decoration: underline;
-}
 .family-form {
   display: grid;
   gap: 12px;

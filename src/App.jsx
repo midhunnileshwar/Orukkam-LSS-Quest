@@ -5,16 +5,18 @@ import HomeMap from './pages/HomeMap';
 import LandView from './pages/LandView';
 import QuizGame from './pages/QuizGame';
 import Profile from './pages/Profile';
+import ProfileSetup from './pages/ProfileSetup';
 import Welcome from './pages/Welcome';
 import TeacherDashboard from './pages/TeacherDashboard';
 import TeacherRouteGuard from './components/TeacherRouteGuard';
 import { initContentProtection } from './utils/security';
 
-import { GameProvider } from './context/GameContext';
+import { GameProvider, useGame } from './context/GameContext';
 import { SoundProvider } from './context/SoundContext';
 import ErrorBoundary from './components/ErrorBoundary';
 
 function AppContent() {
+  const { initialLearnerPath } = useGame();
   // Initialize client content protection (anti-scrape, inspect-mode lock)
   useEffect(() => {
     initContentProtection();
@@ -32,7 +34,7 @@ function AppContent() {
   }, []);
 
   return (
-    <Router initialEntries={['/']}>
+    <Router initialEntries={[initialLearnerPath]}>
       <div className="min-h-screen bg-orukkam-green/10 text-slate-900 font-sans select-none">
         <Routes>
           <Route
@@ -45,6 +47,7 @@ function AppContent() {
           />
           <Route element={<LearnerLayout />}>
             <Route path="/" element={<Welcome />} />
+            <Route path="/setup" element={<ProfileSetup />} />
             <Route path="/map" element={<HomeMap />} />
             <Route path="/land/:landId" element={<LandView />} />
             <Route path="/quiz/:landId/:levelId" element={<QuizGame />} />
