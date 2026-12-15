@@ -55,9 +55,9 @@ export default function Welcome() {
     });
 
     if (isEnglish) {
-      speakUKEnglish('Welcome to Orukkam LSS Quest!');
+      speakUKEnglish('Welcome to Orukkam!');
     } else {
-      speakMalayalam('ഒരുക്കം ക്വസ്റ്റിലേക്ക് സ്വാഗതം!');
+      speakMalayalam('ഒരുക്കത്തിലേക്ക് സ്വാഗതം!');
     }
 
     navigate(profileReady ? '/map' : '/setup');
@@ -78,10 +78,7 @@ export default function Welcome() {
         </header>
         <section className="welcome-hero">
           <div className="hero-copy">
-            <h1>
-              {isEnglish ? 'Learn through' : 'കളിച്ചുകൊണ്ട്'}{' '}
-              <em>{isEnglish ? 'discovery.' : 'പഠിക്കാം.'}</em>
-            </h1>
+            <h1>{isEnglish ? 'Orukkam' : 'ഒരുക്കം'}</h1>
             <p>
               {isEnglish
                 ? 'Explore five subjects, solve playful challenges and practise for LSS at your own pace.'

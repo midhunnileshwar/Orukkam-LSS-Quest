@@ -507,7 +507,7 @@ export default function QuizGame() {
                 <div id="printable-worksheet" className="p-6 sm:p-8 overflow-y-auto space-y-6">
                   <div className="border-b-4 border-indigo-600 pb-4 text-center">
                     <div className="flex items-center justify-between text-xs text-slate-500 mb-1 font-bold">
-                      <span>LSS Quest • Primary Learning</span>
+                      <span>Orukkam</span>
                       <span>{new Date().toLocaleDateString()}</span>
                     </div>
                     <h2 className="text-2xl sm:text-3xl font-black text-indigo-700">
@@ -564,7 +564,7 @@ export default function QuizGame() {
                   </div>
 
                   <div className="border-t-2 border-slate-200 pt-4 text-center text-[10px] text-slate-400">
-                    Generated locally on student device • DPDP Act 2023 Compliant • Orukkam LSS Quest
+                    {isEnglish ? 'Generated on this device' : 'ഈ ഉപകരണത്തിൽ തയ്യാറാക്കിയത്'}
                   </div>
                 </div>
               </div>

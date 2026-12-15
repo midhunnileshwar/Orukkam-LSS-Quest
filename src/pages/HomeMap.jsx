@@ -75,7 +75,6 @@ export default function HomeMap() {
       </header>
       <section className="map-intro">
         <div>
-          <p className="section-label">CM Kids Quest</p>
           <h1>{isEnglish ? 'Your learning world' : 'എന്റെ പഠനലോകം'}</h1>
         </div>
         <span className="xp-token">

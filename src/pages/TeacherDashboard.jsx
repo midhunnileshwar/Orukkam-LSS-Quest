@@ -230,9 +230,6 @@ Expl: മഹാത്മാ ഗാന്ധിയാണ് രാഷ്ട്ര
           </div>
           <div>
             <h1 className="font-black text-white text-lg">Teacher workspace</h1>
-            <p className="text-xs text-slate-400 font-medium">
-              Orukkam - CM Kids Quest Content Manager
-            </p>
           </div>
         </div>
 
