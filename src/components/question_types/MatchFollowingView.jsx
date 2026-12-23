@@ -10,7 +10,7 @@ const PAIR_COLORS = [
   'bg-cyan-600 border-cyan-400 text-white',
 ];
 
-export default function MatchFollowingView({ question, onAnswer, disabled }) {
+export default function MatchFollowingView({ isEnglish, question, onAnswer, disabled }) {
   const pairs = question.pairs || [];
 
   // Left items stay in original order
@@ -80,7 +80,7 @@ export default function MatchFollowingView({ question, onAnswer, disabled }) {
       <div className="flex justify-between items-center px-1">
         <span className="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center space-x-1.5">
           <Link2 size={14} />
-          <span>Tap item on Left, then tap matching pair on Right:</span>
+          <span>{isEnglish ? 'Choose on the left, then match on the right' : 'ഇടത്തുനിന്ന് ഒന്ന് തിരഞ്ഞെടുത്ത് വലത്ത് അതിന്റെ ജോഡി കണ്ടെത്തൂ'}</span>
         </span>
         {Object.keys(matches).length > 0 && !disabled && (
           <button
@@ -89,7 +89,7 @@ export default function MatchFollowingView({ question, onAnswer, disabled }) {
             className="text-xs text-slate-400 hover:text-white flex items-center space-x-1"
           >
             <RotateCcw size={12} />
-            <span>Reset</span>
+            <span>{isEnglish ? 'Reset' : 'വീണ്ടും'}</span>
           </button>
         )}
       </div>
@@ -175,7 +175,7 @@ export default function MatchFollowingView({ question, onAnswer, disabled }) {
         }`}
       >
         <Check size={22} />
-        <span>{isAllMatched ? 'Check Matches 🎯' : `Connect all pairs to check`}</span>
+        <span>{isAllMatched ? (isEnglish ? 'Check matches' : 'പരിശോധിക്കാം') : (isEnglish ? 'Match all pairs' : 'എല്ലാ ജോഡികളും കണ്ടെത്തൂ')}</span>
       </motion.button>
     </div>
   );

@@ -1,0 +1,97 @@
+.unit-trail,
+.unit-trail .camp-cover h1 {
+  font-family: Nunito, 'Anek Malayalam', system-ui, sans-serif;
+}
+.unit-trail .camp-cover h1 {
+  font-size: clamp(1.5rem, 4vw, 3rem);
+  font-weight: 850;
+  line-height: 1.28;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+.unit-trail .camp-cover > div {
+  min-width: 0;
+}
+.unit-trail .camp-cover img {
+  max-height: 275px;
+}
+.unit-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 288px), 1fr));
+  gap: 16px;
+  margin: 22px 0;
+}
+.unit-groups section,
+.unit-extras {
+  background: #fff;
+  border-radius: 22px;
+  border: 1px solid #e3dfed;
+  overflow: hidden;
+  box-shadow: 0 4px 12px #372b550b;
+}
+.unit-groups h2,
+.unit-groups button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: start;
+  padding: 11px 16px;
+  font-weight: 750;
+}
+.unit-groups h2 {
+  background: var(--band);
+  font-size: 1.06rem;
+}
+.unit-groups button span {
+  flex: 1;
+}
+.unit-groups button b {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  background: #f2f0f6;
+  border-radius: 11px;
+}
+.unit-groups button + button {
+  border-top: 1px solid #efedf4;
+}
+.unit-groups button.locked {
+  color: #686477;
+}
+.unit-groups button.current {
+  color: #56339c;
+}
+.unit-groups button.current b {
+  background: #6244a7;
+  color: #fff;
+}
+.unit-groups button.completed b {
+  background: #ffe295;
+}
+.unit-groups button:enabled:hover {
+  background: #f8f6ff;
+}
+.unit-extras summary {
+  padding: 17px;
+  cursor: pointer;
+  font-weight: 800;
+}
+.unit-diagram {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  margin: 10px auto;
+  background: #fffcf5;
+  border-radius: 14px;
+}
+.unit-diagram text {
+  font-size: 14px;
+  font-weight: 800;
+  stroke: none;
+  fill: #382e5a;
+}
+#printable-worksheet .unit-diagram {
+  max-width: 260px;
+}

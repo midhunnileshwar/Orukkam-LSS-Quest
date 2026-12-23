@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowUp, ArrowDown, Check, RotateCcw } from 'lucide-react';
 
-export default function SequenceBuilderView({ question, onAnswer, disabled }) {
+export default function SequenceBuilderView({ isEnglish, question, onAnswer, disabled }) {
   // Start with items in their initial given order
   const [currentOrder, setCurrentOrder] = useState(() => (question.items || []).map((item) => item.id));
 
@@ -46,7 +46,7 @@ export default function SequenceBuilderView({ question, onAnswer, disabled }) {
     <div className="w-full space-y-4">
       <div className="flex justify-between items-center px-1">
         <span className="text-xs font-black uppercase tracking-wider text-amber-400">
-          🔢 Arrange in Correct Story Sequence:
+          {isEnglish ? 'Move the steps into order' : 'ക്രമത്തിൽ അടുക്കൂ'}
         </span>
         {!disabled && (
           <button
@@ -55,7 +55,7 @@ export default function SequenceBuilderView({ question, onAnswer, disabled }) {
             className="text-xs text-slate-400 hover:text-white flex items-center space-x-1"
           >
             <RotateCcw size={12} />
-            <span>Reset</span>
+            <span>{isEnglish ? 'Reset' : 'വീണ്ടും'}</span>
           </button>
         )}
       </div>
@@ -77,7 +77,7 @@ export default function SequenceBuilderView({ question, onAnswer, disabled }) {
                   {index + 1}
                 </div>
                 <div className="text-slate-200 text-xs sm:text-sm font-semibold leading-relaxed">
-                  <span className="font-bold text-amber-400 mr-1.5">({id})</span>
+                  {!question.hideIds && <span className="font-bold text-amber-400 mr-1.5">({id})</span>}
                   {itemsMap[id]}
                 </div>
               </div>
@@ -89,7 +89,7 @@ export default function SequenceBuilderView({ question, onAnswer, disabled }) {
                   disabled={index === 0 || disabled}
                   onClick={() => moveItem(index, -1)}
                   className="p-1 rounded-lg bg-slate-700 hover:bg-indigo-600 disabled:opacity-20 disabled:hover:bg-slate-700 text-white transition active:scale-90"
-                  aria-label="Move Up"
+                  aria-label={isEnglish ? 'Move up' : 'മുകളിലേക്ക്'}
                 >
                   <ArrowUp size={15} />
                 </button>
@@ -98,7 +98,7 @@ export default function SequenceBuilderView({ question, onAnswer, disabled }) {
                   disabled={index === currentOrder.length - 1 || disabled}
                   onClick={() => moveItem(index, 1)}
                   className="p-1 rounded-lg bg-slate-700 hover:bg-indigo-600 disabled:opacity-20 disabled:hover:bg-slate-700 text-white transition active:scale-90"
-                  aria-label="Move Down"
+                  aria-label={isEnglish ? 'Move down' : 'താഴേക്ക്'}
                 >
                   <ArrowDown size={15} />
                 </button>
@@ -118,7 +118,7 @@ export default function SequenceBuilderView({ question, onAnswer, disabled }) {
         className="w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black py-4 rounded-2xl shadow-xl flex items-center justify-center space-x-2 text-base sm:text-lg border-2 border-amber-300 cursor-pointer active:scale-98 transition mt-2"
       >
         <Check size={22} />
-        <span>Check Sequence Order 🚀</span>
+        <span>{isEnglish ? 'Check order' : 'പരിശോധിക്കാം'}</span>
       </motion.button>
     </div>
   );

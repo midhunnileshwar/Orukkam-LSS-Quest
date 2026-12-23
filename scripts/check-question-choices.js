@@ -1,12 +1,74 @@
 // Run with node_modules/.bin/esbuild scripts/check-question-choices.js --bundle --platform=node | node
 import assert from 'node:assert/strict';
-import { QUESTIONS_DATA } from '../src/data/questions';
+import {
+  QUESTIONS_DATA,
+  extraPractice,
+  getLevelCount,
+  getQuestionsForLevel,
+  levelTarget,
+  unitProgressKey,
+} from '../src/data/questions';
 import { questionChoices } from '../src/utils/questionChoices';
 import { learningNote, reviewAnswer } from '../src/utils/reviewAnswer';
 
-const bank = Object.values(QUESTIONS_DATA).flatMap((levels) =>
+const bank = [...Object.values(QUESTIONS_DATA), ...Object.values(extraPractice)].flatMap((levels) =>
   Object.values(levels).flatMap((level) => level.questions)
 );
+// Check both language variants at the same IDs, including the illustrated variants
+// of questions with the same wording but different measurements or arrangements.
+globalThis.localStorage = { getItem: () => null };
+for (const subject of ['malayalam', 'evs', 'maths']) {
+  assert.equal(getLevelCount(subject), 20);
+  assert.equal(getLevelCount(subject, true), 10);
+  assert.notEqual(unitProgressKey(subject), subject);
+  const previous = getQuestionsForLevel(subject, levelTarget(subject, 1));
+  assert.equal(previous.questions[0].id, extraPractice[subject][1].questions[0].id);
+  const ids = new Set();
+  const prompts = { malayalam: new Set(), english: new Set() };
+  for (let i = 1; i <= 20; i++) {
+    const ml = getQuestionsForLevel(subject, i);
+    const en = getQuestionsForLevel(subject, i, 'english');
+    assert.equal(ml.questions.length, 10);
+    assert.deepEqual(
+      ml.questions.map((q) => q.id),
+      en.questions.map((q) => q.id)
+    );
+    if (subject === 'malayalam') assert.deepEqual(en.questions, ml.questions);
+    else {
+      assert.doesNotMatch(JSON.stringify(en.questions), /[\u0D00-\u0D7F]/);
+      bank.push(...en.questions);
+    }
+    for (const [language, level] of Object.entries({ malayalam: ml, english: en })) {
+      for (const q of level.questions) {
+        ids.add(q.id);
+        const prompt = q.text || q.statement || q.title;
+        assert.ok(prompt && q.explanation, q.id);
+        assert.ok(!JSON.stringify(q).includes('|'), q.id);
+        prompts[language].add(JSON.stringify([prompt, q.diagram]));
+        if (q.options) {
+          const choices = q.options.map((opt) => opt.text ?? opt);
+          assert.equal(new Set(choices).size, choices.length, q.id);
+          if (q.correctAnswers) {
+            assert.equal(q.text.match(/\(\d+\)/g).length, Object.keys(q.correctAnswers).length);
+            for (const word of Object.values(q.correctAnswers))
+              assert.ok(choices.includes(word), q.id);
+          } else assert.equal(q.options.filter((o) => o.id === q.correct).length, 1, q.id);
+        } else if (q.pairs) {
+          for (const side of ['left', 'right'])
+            assert.equal(new Set(q.pairs.map((p) => p[side])).size, q.pairs.length, q.id);
+        } else if (q.items) {
+          assert.deepEqual(
+            q.items.map((item) => item.id),
+            q.correctSequence,
+            q.id
+          );
+        } else assert.equal(typeof q.isTrue, 'boolean', q.id);
+      }
+    }
+  }
+  assert.equal(ids.size, 200);
+  for (const set of Object.values(prompts)) assert.equal(set.size, 200, subject);
+}
 const original = JSON.stringify(bank);
 const sorted = (items) => items.map((item) => JSON.stringify(item)).sort();
 const clean = (text) =>
@@ -61,4 +123,6 @@ const custom = {
   explanation: 'ശരിയായ ഉത്തരം: B',
 };
 assert.equal(learningNote(questionChoices(custom).view, true), 'Blue');
-console.log('Checked 20 attempts for each of ' + bank.length + ' questions and a teacher import.');
+console.log(
+  'Checked 20 attempts for each of ' + bank.length + ' question versions and a teacher import.'
+);

@@ -1,4 +1,4 @@
-import { getLevelCount } from '../data/questions';
+import { getLevelCount, unitProgressKey } from '../data/questions';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Award, ArrowUpRight, Volume2, VolumeX } from 'lucide-react';
@@ -16,7 +16,7 @@ export default function HomeMap() {
 
   // Calculate Progress for each Land
   const getLandProgress = (landId) => {
-    const landLevels = progress?.[landId] || {};
+    const landLevels = progress?.[unitProgressKey(landId)] || {};
     const totalLevels = getLevelCount(landId);
     const completed = Object.values(landLevels).filter((s) => s === 'completed').length;
     return Math.min(100, (completed / totalLevels) * 100);

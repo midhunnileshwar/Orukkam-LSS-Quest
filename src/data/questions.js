@@ -1,9 +1,17 @@
 import { ENGLISH_UNIT_1_LEVEL_1_QUESTIONS } from './englishUnit1Data';
 
-// Question Bank for Orukkam - CM Kids Quest (Kerala Class 4 LSS Curriculum)
+import { maths } from './unit1/maths';
+import { evs } from './unit1/evs';
+import { malayalam } from './unit1/malayalam';
+
+export const firstUnits = { maths, evs, malayalam };
+export const unitProgressKey = land => firstUnits[land] ? land + '-unit1' : land;
+export const extraLevel = level => String(level).endsWith('-extra');
+export const levelTarget = (land, level) => firstUnits[land] ? level + '-extra' : level;
+
 // Supports both Malayalam Medium and English Medium
 
-export const QUESTIONS_DATA = {
+const original = {
   maths: {
     1: {
       title: 'സംഖ്യാ പരിചയം (Numbers & Values)',
@@ -832,6 +840,9 @@ export const QUESTIONS_DATA = {
   },
 };
 
+export const extraPractice = Object.fromEntries(Object.keys(firstUnits).map(id => [id, original[id]]));
+export const QUESTIONS_DATA = { ...original, ...firstUnits };
+
 // Helper to get custom questions saved by teachers in localStorage
 const getCustomQuestions = (landId, levelId) => {
   try {
@@ -852,7 +863,11 @@ const localizeLevelData = (data, isEnglish) => {
     ...data,
     title: isEnglish && data.titleEn ? data.titleEn : data.title,
     questions: (data.questions || []).map((q) => {
+      if (isEnglish && q.englishVersion) {
+        return { ...q.englishVersion, id: q.id };
+      }
       const base = { ...q };
+      delete base.englishVersion;
       if (isEnglish && q.textEn) base.text = q.textEn;
       if (isEnglish && q.explanationEn) base.explanation = q.explanationEn;
       if (Array.isArray(q.options)) {
@@ -907,11 +922,13 @@ export const getQuestionsForLevel = (landId, levelId, medium = 'malayalam') => {
     return getDailyMixQuestions(isEnglish);
   }
 
-  // Check custom teacher-created questions first
-  const custom = getCustomQuestions(landId, levelId);
+  // Existing teacher assignments and previous general practice stay on the extra trail.
+  const extra = extraLevel(levelId);
+  if (extra) levelId = parseInt(levelId, 10);
+  const custom = (extra || !firstUnits[landId]) && getCustomQuestions(landId, levelId);
   if (custom) return custom;
 
-  const landData = QUESTIONS_DATA[landId];
+  const landData = extra ? extraPractice[landId] : QUESTIONS_DATA[landId];
   if (!landData) return null;
 
   if (landData[levelId]) {
@@ -939,4 +956,5 @@ export const getQuestionsForLevel = (landId, levelId, medium = 'malayalam') => {
   return null;
 };
 
-export const getLevelCount = landId => landId === 'english' ? Object.keys(QUESTIONS_DATA.english).length : 10;
+export const getLevelCount = (landId, extra = false) => !extra && (firstUnits[landId] || landId === 'english')
+  ? Object.keys(QUESTIONS_DATA[landId]).length : 10;

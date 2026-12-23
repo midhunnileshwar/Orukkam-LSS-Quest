@@ -336,7 +336,7 @@ Expl: മഹാത്മാ ഗാന്ധിയാണ് രാഷ്ട്ര
 
             <div className="flex items-center space-x-3">
               <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                ലെവൽ (Level):
+                {['maths', 'evs', 'malayalam'].includes(targetLand) ? 'കൂടുതൽ പരിശീലനം (Extra practice)' : 'ലെവൽ (Level)'}
               </label>
               <select
                 value={targetLevel}

@@ -436,6 +436,8 @@ export function initContentProtection() {
   window.addEventListener(
     'dragstart',
     (e) => {
+      // The word bank handles its own internal drag without exporting the text.
+      if (e.target instanceof HTMLButtonElement && e.target.matches('[data-quiz-word][draggable="true"]')) return;
       e.preventDefault();
       return false;
     },

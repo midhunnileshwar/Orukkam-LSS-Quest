@@ -40,7 +40,7 @@ export function useQuestTravel(landId, english) {
         <p>{worlds[landId][english ? 0 : 1]}</p>
         <strong>
           {english ? 'Entering level ' : 'പ്രവേശിക്കുന്നു · ലെവൽ '}
-          {destination}
+          {parseInt(destination, 10)}
         </strong>
         <div className="travel-route" aria-hidden="true">
           <span className="travel-origin" />

@@ -1,4 +1,5 @@
-import { getLevelCount } from '../data/questions';
+import { extraLevel, levelTarget, getLevelCount, unitProgressKey } from '../data/questions';
+import ShapeDiagram from '../components/ShapeDiagram';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -76,12 +77,14 @@ export default function QuizGame() {
   } = useGame();
   const { isMuted, stopSpeech, speakText, playSound, speakUKEnglish, speakMalayalam } = useSound();
 
-  const quizMedium = landId === 'english' ? 'english' : medium;
-  const isEnglish = quizMedium === 'english';
-  const { travel, transition } = useQuestTravel(landId, isEnglish);
-
+  const extra = extraLevel(levelId);
+  const levelNumber = parseInt(levelId, 10);
+  const levelCount = getLevelCount(landId, extra);
+  const quizMedium = landId === 'english' ? 'english' :
+    landId === 'malayalam' && !extra ? 'malayalam' : medium;
   const [levelData, setLevelData] = useState(null);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+
   const [result, setResult] = useState(null);
 
   // Quiz State
@@ -114,7 +117,7 @@ export default function QuizGame() {
     if (!lastContentUpdate) return;
     const isThisLevel =
       lastContentUpdate.landId === landId &&
-      String(lastContentUpdate.levelId) === String(levelId);
+      String(levelTarget(landId, lastContentUpdate.levelId)) === String(levelId);
 
     if (isThisLevel) {
       setLiveUpdateAlert(true);
@@ -195,6 +198,19 @@ export default function QuizGame() {
   }, [paused, reading, timeLeft, levelData, currentQuestionIndex, selectedOption, completed, showExplanation, isMasteryMode, rechargedQuestion, energy]);
 
   const currentQuestion = levelData?.questions?.[currentQuestionIndex];
+
+  // Review the question that used the last cell, or the first missed question at level end.
+  const recharging = energy === 0 || Boolean(rechargedQuestion);
+  const practiceQuestion = recharging ? (rechargedQuestion || currentQuestion) : missedQuestions[0];
+  const practice = Boolean(practiceQuestion && !showExplanation && (recharging || isMasteryMode));
+  const visibleQuestion = completed ? null : practice ? practiceQuestion : currentQuestion;
+  const isEnglish = quizMedium === 'english' && visibleQuestion?.language !== 'ml';
+  const { travel, transition } = useQuestTravel(landId, isEnglish);
+  const quizStart = useRef(null);
+  React.useLayoutEffect(() => {
+    const pane = quizStart.current?.closest('.learner-scroll');
+    if (pane) pane.scrollTop = 0;
+  }, [visibleQuestion?.id, practice, practiceAttempt]);
 
   // Auto-read question text when audio button clicked
   const handleReadQuestion = () => {
@@ -371,7 +387,7 @@ export default function QuizGame() {
       speakMalayalam(`അഭിനന്ദനങ്ങൾ ${name || 'കൂട്ടുകാരാ'}! നിങ്ങൾ ഈ ലെവൽ വിജയകരമായി പൂർത്തിയാക്കി!`);
     }
 
-    completeLevel(landId, levelId);
+    completeLevel(landId, extra ? levelNumber : levelId, extra ? landId : unitProgressKey(landId));
   };
 
   const handleReturnNavigation = () => {
@@ -383,19 +399,14 @@ export default function QuizGame() {
   };
 
   const handleGoToNextLevel = () => {
-    const nextLevel = parseInt(levelId) + 1;
-    if (nextLevel <= getLevelCount(landId) && !isDaily) {
-      travel(nextLevel);
+    const nextLevel = levelNumber + 1;
+    if (nextLevel <= levelCount && !isDaily) {
+      travel(extra ? levelTarget(landId, nextLevel) : nextLevel);
     } else {
       handleReturnNavigation();
     }
   };
 
-  // Review the question that used the last cell, or the first missed question at level end.
-  const recharging = energy === 0 || Boolean(rechargedQuestion);
-  const practiceQuestion = recharging ? (rechargedQuestion || currentQuestion) : missedQuestions[0];
-  const practice = Boolean(practiceQuestion && !showExplanation && (recharging || isMasteryMode));
-  const visibleQuestion = completed ? null : practice ? practiceQuestion : currentQuestion;
   // Deal once per attempt, independent of countdown, audio, energy and screen-break updates.
   const { view, order } = useMemo(
     () => questionChoices(visibleQuestion, lastOrders.get(visibleQuestion?.id)),
@@ -446,7 +457,7 @@ export default function QuizGame() {
 
   if (practice) {
     const hint = learningNote(practiceQuestion, isEnglish);
-    return <main className="energy-review" lang={isEnglish ? 'en' : 'ml'}><section className="energy-lesson">
+    return <main ref={quizStart} className="energy-review" lang={isEnglish ? 'en' : 'ml'}><section className="energy-lesson">
       <header><h2>{recharging
         ? (isEnglish ? 'Recharge your energy' : 'ഊർജ്ജം വീണ്ടെടുക്കാം')
         : (isEnglish ? 'Practise once more' : 'ഒരിക്കൽക്കൂടി പരിശീലിക്കാം')}</h2>
@@ -456,6 +467,7 @@ export default function QuizGame() {
       {hint && <p className="study-note">{hint}</p>}
       <div className="study-question" inert={practiceResult ? '' : undefined}>
         <h3>{practiceQuestion.text || practiceQuestion.instruction || practiceQuestion.title}</h3>
+        <ShapeDiagram question={practiceQuestion} english={isEnglish} />
         <InteractiveQuestionRenderer key={practiceQuestion.id + ':' + practiceAttempt}
           question={view} isEnglish={isEnglish} selectedOption={practiceChoice}
           result={practiceResult} disabled={Boolean(practiceResult)} onAnswer={checkPractice} />
@@ -468,12 +480,12 @@ export default function QuizGame() {
   }
 
   if (completed) {
-    const nextLevel = parseInt(levelId) + 1;
-    const hasNextLevel = nextLevel <= getLevelCount(landId) && !isDaily;
+    const nextLevel = levelNumber + 1;
+    const hasNextLevel = nextLevel <= levelCount && !isDaily;
 
     return (
-      <div lang={isEnglish ? 'en' : 'ml'} className="quest-finish">
-        <QuestResult landId={landId} level={levelId} english={isEnglish} xp={totalXpGained + 50}
+      <div lang={isEnglish ? 'en' : 'ml'} ref={quizStart} className="quest-finish">
+        <QuestResult landId={landId} level={extra ? levelNumber : levelId} english={isEnglish} xp={totalXpGained + 50}
           count={levelData?.questions.length || 0} next={hasNextLevel ? nextLevel : null}
           onNext={handleGoToNextLevel} onBack={handleReturnNavigation} onReview={()=>setShowWorksheet(true)}/>
         {transition}
@@ -546,6 +558,7 @@ export default function QuizGame() {
                             </span>
                             <h4 className="font-black text-slate-800 text-sm sm:text-base leading-snug">
                               {questionNarration(q)}
+                              <ShapeDiagram question={q} english={isEnglish} />
                             </h4>
                           </div>
 
@@ -619,7 +632,7 @@ export default function QuizGame() {
   // NORMAL QUIZ GAME VIEW
   // =========================================================================
   return (
-    <div lang={isEnglish ? 'en' : 'ml'} className="quiz-studio min-h-screen bg-slate-900 flex flex-col items-center relative overflow-hidden select-none">
+    <div lang={isEnglish ? 'en' : 'ml'} ref={quizStart} className="quiz-studio min-h-screen bg-slate-900 flex flex-col items-center relative overflow-hidden select-none">
       <div
         className="absolute inset-0 opacity-10"
         style={{
@@ -722,6 +735,7 @@ export default function QuizGame() {
           <h2 className="text-xl sm:text-2xl font-black text-slate-800 text-center leading-relaxed drop-shadow-sm font-chembakam my-2">
             {currentQuestion.instruction || currentQuestion.title || currentQuestion.text}
           </h2>
+          <ShapeDiagram question={currentQuestion} english={isEnglish} />
         </div>
 
         {/* Dynamic Multi-Format Interactive Question Engine */}

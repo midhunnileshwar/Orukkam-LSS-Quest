@@ -1,8 +1,9 @@
-import { getLevelCount } from '../data/questions';
+import { firstUnits, getLevelCount, unitProgressKey, levelTarget } from '../data/questions';
 import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { SubjectTrail, useQuestTravel, worlds } from '../components/QuestJourney';
+import UnitTrail from '../components/UnitTrail';
 import EnglishCamp from '../components/EnglishCamp';
 import { useGame } from '../context/GameContext';
 import AvatarPortrait from '../components/AvatarPortrait';
@@ -17,8 +18,18 @@ export default function LandView() {
 
   const levels = Array.from({ length: getLevelCount(landId) }, (_, i) => {
     const levelId = i + 1;
-    return { id: levelId, status: getLevelStatus(landId, levelId) };
+    return { id: levelId, status: getLevelStatus(unitProgressKey(landId), levelId) };
   });
+
+  if (firstUnits[landId]) {
+    const extra = Array.from({ length: getLevelCount(landId, true) }, (_, i) => ({ id: i + 1, status: getLevelStatus(landId, i + 1) }));
+    return <>
+      <UnitTrail land={landId} levels={levels} english={isEnglish} onBack={() => navigate('/map')} onPlay={travel}>
+        <SubjectTrail levels={extra} landId={landId} english={isEnglish} onPlay={id => travel(levelTarget(landId, id))} />
+      </UnitTrail>
+      {transition}
+    </>;
+  }
 
   if (!worlds[landId]) {
     return (

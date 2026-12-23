@@ -27,14 +27,14 @@ export default function InteractiveQuestionRenderer({
 
   switch (qType) {
     case 'drag_and_drop':
-      return <DragAndDropView question={question} onAnswer={onAnswer} disabled={disabled} />;
+      return <DragAndDropView isEnglish={isEnglish} question={question} onAnswer={onAnswer} disabled={disabled} />;
 
     case 'sequence_builder':
-      return <SequenceBuilderView question={question} onAnswer={onAnswer} disabled={disabled} />;
+      return <SequenceBuilderView isEnglish={isEnglish} question={question} onAnswer={onAnswer} disabled={disabled} />;
 
     case 'match_the_following':
     case 'rhyme_connect':
-      return <MatchFollowingView question={question} onAnswer={onAnswer} disabled={disabled} />;
+      return <MatchFollowingView isEnglish={isEnglish} question={question} onAnswer={onAnswer} disabled={disabled} />;
 
     case 'spot_the_error':
       return <SpotErrorView question={question} onAnswer={onAnswer} disabled={disabled} />;

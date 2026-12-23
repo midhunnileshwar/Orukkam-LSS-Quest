@@ -1,4 +1,4 @@
-import { getLevelCount } from '../data/questions';
+import { getLevelCount, unitProgressKey } from '../data/questions';
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { withParentPin, PARENT_KEY, CLOCK_KEY } from '../utils/familyControls';
 import { normalizeEnergy, MAX_ENERGY } from '../utils/energy';
@@ -153,23 +153,23 @@ const GameSession = ({ children, initialLearnerPath, resetProfile }) => {
   const loseEnergy = () => setEnergy(previous => Math.max(0, previous - 1));
   const earnEnergy = () => setEnergy(previous => Math.min(MAX_ENERGY, previous + 1));
 
-  const completeLevel = (landId, levelId) => {
+  const completeLevel = (landId, levelId, progressId = landId) => {
     if (!landId || landId === 'daily') {
       addXp(50);
       return;
     }
 
-    const currentLandProgress = progress[landId] ? { ...progress[landId] } : {};
+    const currentLandProgress = progress[progressId] ? { ...progress[progressId] } : {};
     currentLandProgress[levelId] = 'completed';
 
     const nextLevel = parseInt(levelId) + 1;
-    if (nextLevel <= getLevelCount(landId) && currentLandProgress[nextLevel] !== 'completed') {
+    if (nextLevel <= getLevelCount(landId, progressId !== unitProgressKey(landId)) && currentLandProgress[nextLevel] !== 'completed') {
       currentLandProgress[nextLevel] = 'current';
     }
 
     const newProgress = {
       ...progress,
-      [landId]: currentLandProgress,
+      [progressId]: currentLandProgress,
     };
 
     setProgress(newProgress);

@@ -1,18 +1,33 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Check, RotateCcw } from 'lucide-react';
 
-export default function DragAndDropView({ question, onAnswer, disabled }) {
+export default function DragAndDropView({ question, onAnswer, disabled, isEnglish = true }) {
   // Map of slot index (1, 2, 3...) to selected word
   const [filledSlots, setFilledSlots] = useState({});
   const [activeSlot, setActiveSlot] = useState(1);
   const [dragOverSlot, setDragOverSlot] = useState(null);
+
+  const dragged = useRef(null);
+  const dragProps = (word) => ({
+    'data-quiz-word': true,
+    onDragStart(event) {
+      dragged.current = word;
+      event.dataTransfer.setData('application/x-orukkam-word', 'tile');
+      event.dataTransfer.effectAllowed = 'move';
+    },
+    onDragEnd() {
+      dragged.current = null;
+      setDragOverSlot(null);
+    },
+  });
 
   // Reset state whenever question changes so previous answers never leak
   useEffect(() => {
     setFilledSlots({});
     setActiveSlot(1);
     setDragOverSlot(null);
+    dragged.current = null;
   }, [question.id]);
 
   const totalSlots = Object.keys(question.correctAnswers || {}).length;
@@ -128,6 +143,7 @@ export default function DragAndDropView({ question, onAnswer, disabled }) {
                 key={idx}
                 className="inline-block mx-1 align-middle"
                 onDragOver={(e) => {
+                  if (disabled || !dragged.current) return;
                   e.preventDefault();
                   e.dataTransfer.dropEffect = 'move';
                   if (dragOverSlot !== slotNum) setDragOverSlot(slotNum);
@@ -139,22 +155,18 @@ export default function DragAndDropView({ question, onAnswer, disabled }) {
                 onDrop={(e) => {
                   e.preventDefault();
                   setDragOverSlot(null);
-                  const word = e.dataTransfer.getData('text/plain');
+                  const word = dragged.current;
+                  dragged.current = null;
                   if (word) {
                     handleDropOnSlot(word, slotNum);
                   }
                 }}
               >
                 {filledWord ? (
-                  <motion.button
+                  <button
                     type="button"
                     draggable={!disabled}
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData('text/plain', filledWord);
-                      e.dataTransfer.effectAllowed = 'copyMove';
-                    }}
-                    initial={{ scale: 0.8 }}
-                    animate={{ scale: 1 }}
+                    {...dragProps(filledWord)}
                     onClick={() => handleRemoveSlot(slotNum)}
                     disabled={disabled}
                     className={`inline-flex items-center space-x-1 font-black px-3 py-1 rounded-xl shadow-md border-2 transition active:scale-95 text-sm sm:text-base cursor-grab active:cursor-grabbing ${
@@ -162,11 +174,13 @@ export default function DragAndDropView({ question, onAnswer, disabled }) {
                         ? 'bg-yellow-300 text-slate-950 border-white ring-4 ring-yellow-400'
                         : 'bg-yellow-400 hover:bg-yellow-300 text-slate-900 border-yellow-200'
                     }`}
-                    title="Click or drag to change"
+                    title={isEnglish ? 'Click or drag to change' : 'മാറ്റാൻ തൊടൂ'}
                   >
                     <span>{filledWord}</span>
-                    <span className="text-xs bg-slate-900/20 rounded-full px-1.5 py-0.5 ml-1">×</span>
-                  </motion.button>
+                    <span className="text-xs bg-slate-900/20 rounded-full px-1.5 py-0.5 ml-1">
+                      ×
+                    </span>
+                  </button>
                 ) : (
                   <button
                     type="button"
@@ -180,7 +194,7 @@ export default function DragAndDropView({ question, onAnswer, disabled }) {
                         : 'border-slate-500 bg-slate-800/80 text-slate-400 hover:border-slate-400'
                     }`}
                   >
-                    ({slotNum}) {isTargeted ? 'Drop Here' : '___'}
+                    ({slotNum}) {isTargeted ? (isEnglish ? 'Drop Here' : 'ഇവിടെ ഇടൂ') : '___'}
                   </button>
                 )}
               </span>
@@ -198,7 +212,11 @@ export default function DragAndDropView({ question, onAnswer, disabled }) {
       <div className="bg-slate-800/90 border-4 border-slate-700 rounded-3xl p-5 sm:p-6 shadow-xl relative backdrop-blur-sm">
         <div className="flex justify-between items-center mb-3 pb-2 border-b border-slate-700/80">
           <span className="text-xs font-black uppercase tracking-wider text-yellow-400 flex items-center space-x-1.5">
-            <span>🧩 Drag words into blanks (or tap to place)</span>
+            <span>
+              {isEnglish
+                ? 'Drag words into blanks (or tap to place)'
+                : 'വാക്കിൽ തൊടുകയോ വലിച്ചിടുകയോ ചെയ്യൂ'}
+            </span>
           </span>
           {Object.keys(filledSlots).length > 0 && !disabled && (
             <button
@@ -207,7 +225,7 @@ export default function DragAndDropView({ question, onAnswer, disabled }) {
               className="text-xs text-slate-400 hover:text-white flex items-center space-x-1 px-2 py-1 rounded-lg hover:bg-slate-700 transition"
             >
               <RotateCcw size={13} />
-              <span>Reset</span>
+              <span>{isEnglish ? 'Reset' : 'മായ്ക്കാം'}</span>
             </button>
           )}
         </div>
@@ -217,33 +235,28 @@ export default function DragAndDropView({ question, onAnswer, disabled }) {
 
       {/* Available Word Chips Bank */}
       <div className="space-y-2">
-        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-          Drag chips to blanks or tap:
+        <p className="text-sm font-bold text-indigo-950 uppercase tracking-wider">
+          {isEnglish ? 'Choose a word' : 'വാക്ക് തിരഞ്ഞെടുക്കൂ'}
         </p>
         <div className="flex flex-wrap gap-2.5 justify-center sm:justify-start">
           {(question.options || []).map((word, index) => {
             const isUsed = usedWords.includes(word);
             return (
-              <motion.button
+              <button
                 key={index}
                 type="button"
                 draggable={!isUsed && !disabled}
-                onDragStart={(e) => {
-                  e.dataTransfer.setData('text/plain', word);
-                  e.dataTransfer.effectAllowed = 'copyMove';
-                }}
-                whileHover={!isUsed && !disabled ? { scale: 1.05 } : {}}
-                whileTap={!isUsed && !disabled ? { scale: 0.95 } : {}}
+                {...dragProps(word)}
                 disabled={isUsed || disabled}
                 onClick={() => handleChipClick(word)}
-                className={`px-4 py-2 rounded-2xl font-black text-sm sm:text-base border-2 transition-all shadow-md select-none ${
+                className={`px-4 py-2 min-h-[44px] rounded-2xl font-black text-sm sm:text-base border-2 transition-all shadow-md select-none ${
                   isUsed
                     ? 'opacity-30 bg-slate-800 border-slate-700 text-slate-500 cursor-not-allowed line-through'
-                    : 'bg-indigo-600 hover:bg-indigo-500 border-indigo-400 text-white cursor-grab active:cursor-grabbing active:scale-95'
+                    : 'bg-indigo-600 hover:bg-indigo-500 active:scale-95 border-indigo-400 text-white cursor-grab active:cursor-grabbing active:scale-95'
                 }`}
               >
                 {word}
-              </motion.button>
+              </button>
             );
           })}
         </div>
@@ -259,12 +272,20 @@ export default function DragAndDropView({ question, onAnswer, disabled }) {
           whileTap={isAllFilled && !disabled ? { scale: 0.98 } : {}}
           className={`w-full py-4 rounded-2xl font-black text-base sm:text-lg flex items-center justify-center space-x-2 shadow-xl transition-all ${
             isAllFilled && !disabled
-              ? 'bg-gradient-to-r from-emerald-500 to-green-600 text-white border-2 border-emerald-300 shadow-emerald-500/30 cursor-pointer animate-bounce'
+              ? 'bg-gradient-to-r from-emerald-500 to-green-600 text-white border-2 border-emerald-300 shadow-emerald-500/30 cursor-pointer'
               : 'bg-slate-800 text-slate-500 border-2 border-slate-700 opacity-60 cursor-not-allowed'
           }`}
         >
           <Check size={22} />
-          <span>{isAllFilled ? 'Check Answer 🚀' : `Fill all ${totalSlots} blanks to check`}</span>
+          <span>
+            {isEnglish
+              ? isAllFilled
+                ? 'Check Answer 🚀'
+                : `Fill all ${totalSlots} blanks to check`
+              : isAllFilled
+              ? 'ഉത്തരം പരിശോധിക്കാം'
+              : 'വിട്ടുപോയ വാക്കുകൾ ചേർക്കൂ'}
+          </span>
         </motion.button>
       </div>
     </div>
