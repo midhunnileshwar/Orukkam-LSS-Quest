@@ -12,6 +12,8 @@ export default function DragAndDropView({ question, onAnswer, disabled, isEnglis
   const dragProps = (word) => ({
     'data-quiz-word': true,
     onDragStart(event) {
+      // Keep the page-level drag blocker from cancelling this internal move.
+      event.stopPropagation();
       dragged.current = word;
       event.dataTransfer.setData('application/x-orukkam-word', 'tile');
       event.dataTransfer.effectAllowed = 'move';
