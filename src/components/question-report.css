@@ -1,0 +1,121 @@
+.report-question {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  margin: 6px auto 0;
+  padding: 6px 12px;
+  color: #54427a;
+  font: 750 0.9rem/1.45 Nunito, 'Anek Malayalam', sans-serif;
+  border-radius: 14px;
+  background: #f1edfb;
+}
+.report-question:hover {
+  background: #e6deff;
+}
+.report-question:disabled {
+  background: #ddf5e8;
+  color: #126044;
+}
+.report-dialog {
+  font: 650 1rem/1.45 Nunito, 'Anek Malayalam', sans-serif;
+  color: #312653;
+  position: fixed;
+  margin: auto;
+  width: min(93vw, 438px);
+  max-height: 92vh;
+  padding: 24px;
+  border-radius: 28px;
+  background: #fffefa;
+  border: 3px solid white;
+  box-shadow: 0 18px 66px #26165455;
+  overscroll-behavior: contain;
+}
+.report-dialog::backdrop {
+  background: #22174780;
+  backdrop-filter: blur(4px);
+}
+.report-close {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  padding: 10px;
+  border-radius: 100%;
+  background: #f2effb;
+}
+.report-dialog h2 {
+  font-size: 1.35rem;
+  font-weight: 900;
+  padding-right: 29px;
+}
+.report-dialog p {
+  margin: 12px 0;
+  font-size: 0.96rem;
+  color: #554d6e;
+}
+.report-dialog .report-preview {
+  border-radius: 14px;
+  padding: 12px;
+  background: #fff0c8;
+  color: #433257;
+  max-height: 15vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.report-dialog fieldset {
+  display: grid;
+  gap: 6px;
+}
+.report-dialog label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  padding: 9px 13px;
+  min-height: 44px;
+  background: #f6f4fc;
+  border: 2px solid transparent;
+  border-radius: 14px;
+}
+.report-dialog label:has(:checked) {
+  background: #eee7ff;
+  border-color: #714bc9;
+}
+.report-dialog input {
+  accent-color: #5b39a1;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.report-dialog .report-send {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  width: 100%;
+  min-height: 46px;
+  border-radius: 15px;
+  background: #5738a2;
+  color: white;
+  box-shadow: 0 4px #352466;
+  font-weight: 800;
+}
+.report-dialog .report-send:disabled {
+  background: #ddd9eb;
+  color: #554e70;
+  box-shadow: none;
+}
+.report-check {
+  color: #13805d;
+  margin-bottom: 10px;
+}
+.report-dialog [role='alert'] {
+  color: #943424;
+}
+@media print {
+  .report-question,
+  .report-dialog {
+    display: none !important;
+  }
+}

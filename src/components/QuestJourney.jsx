@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Award, BookOpen, Check, Flag, Lock, Play, Star } from 'lucide-react';
+import { EXTRA } from '../data/questions';
 import { useSound } from '../context/SoundContext';
 import './quest-journey.css';
 
@@ -39,8 +40,9 @@ export function useQuestTravel(landId, english) {
         <img alt="" src={import.meta.env.BASE_URL + 'worlds/' + landId + '.webp'} />
         <p>{worlds[landId][english ? 0 : 1]}</p>
         <strong>
-          {english ? 'Entering level ' : 'പ്രവേശിക്കുന്നു · ലെവൽ '}
-          {parseInt(destination, 10)}
+          {destination === EXTRA
+            ? (english ? 'Extra questions' : 'എക്സ്ട്രാ ചോദ്യങ്ങൾ')
+            : (english ? 'Entering level ' : 'പ്രവേശിക്കുന്നു · ലെവൽ ') + destination}
         </strong>
         <div className="travel-route" aria-hidden="true">
           <span className="travel-origin" />
@@ -141,7 +143,7 @@ export function QuestResult({ landId, level, xp, count, english, next, onNext, o
       <div className="result-copy">
         <p className="world-name">{english ? en : ml}</p>
         <h1>
-          {daily
+          {level === EXTRA ? (english ? 'Extra questions complete!' : 'എക്സ്ട്രാ ചോദ്യങ്ങൾ പൂർത്തിയായി!') : daily
             ? english
               ? 'Daily mix complete!'
               : 'ഡെയ്‌ലി മിക്സ് പൂർത്തിയായി!'

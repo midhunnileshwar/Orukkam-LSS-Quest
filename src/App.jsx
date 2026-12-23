@@ -9,6 +9,7 @@ import ProfileSetup from './pages/ProfileSetup';
 import Welcome from './pages/Welcome';
 import TeacherDashboard from './pages/TeacherDashboard';
 import TeacherRouteGuard from './components/TeacherRouteGuard';
+import { startReportSync } from './services/questionReports';
 import { initContentProtection } from './utils/security';
 
 import { GameProvider, useGame } from './context/GameContext';
@@ -17,6 +18,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 
 function AppContent() {
   const { initialLearnerPath } = useGame();
+  useEffect(startReportSync, []);
   // Initialize client content protection (anti-scrape, inspect-mode lock)
   useEffect(() => {
     initContentProtection();

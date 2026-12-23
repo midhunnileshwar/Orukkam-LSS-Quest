@@ -1,10 +1,10 @@
 import React from 'react';
-import { ArrowLeft, BookOpen, Check, Lock, Play, Flag } from 'lucide-react';
-import { firstUnits } from '../data/questions';
+import { ArrowLeft, BookOpen, Check, Lock, Play, Flag, Shuffle } from 'lucide-react';
+import { firstUnits, EXTRA } from '../data/questions';
 import { worlds } from './QuestJourney';
 import './unit-trail.css';
 
-export default function UnitTrail({ land, levels, english, onBack, onPlay, children }) {
+export default function UnitTrail({ land, levels, english, onBack, onPlay }) {
   const unit = firstUnits[land];
   const [en, ml, tint] = worlds[land];
   const heading = (level) => (english ? unit[level].titleEn : unit[level].title).split(' · ');
@@ -40,6 +40,9 @@ export default function UnitTrail({ land, levels, english, onBack, onPlay, child
               ? 'Play again'
               : 'വീണ്ടും കളിക്കാം'}
           </button>
+          <button className="unit-extra" onClick={() => onPlay(EXTRA)}>
+            <Shuffle size={18} /> {english ? 'Extra questions' : 'എക്സ്ട്രാ ചോദ്യങ്ങൾ'}
+          </button>
         </div>
         <img alt="" src={import.meta.env.BASE_URL + 'worlds/' + land + '.webp'} />
       </header>
@@ -70,12 +73,6 @@ export default function UnitTrail({ land, levels, english, onBack, onPlay, child
           </section>
         ))}
       </div>
-      <details className="unit-extras">
-        <summary>
-          {english ? 'Extra practice · previous levels' : 'കൂടുതൽ പരിശീലനം · പഴയ ലെവലുകൾ'}
-        </summary>
-        {children}
-      </details>
     </main>
   );
 }

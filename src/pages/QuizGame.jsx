@@ -1,4 +1,4 @@
-import { extraLevel, levelTarget, getLevelCount, unitProgressKey } from '../data/questions';
+import { EXTRA, levelTarget, getLevelCount, unitProgressKey } from '../data/questions';
 import ShapeDiagram from '../components/ShapeDiagram';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -18,6 +18,7 @@ import { QuestResult, useQuestTravel } from '../components/QuestJourney';
 import { questionNarration } from '../utils/narration';
 import { learningNote, reviewAnswer } from '../utils/reviewAnswer';
 import { usePlayPaused } from '../components/PlayBreak';
+import { QuestionReport, ReportButton } from '../components/QuestionReport';
 import AnswerFeedback from '../components/AnswerFeedback';
 import { questionChoices } from '../utils/questionChoices';
 import EnergyMeter from '../components/EnergyMeter';
@@ -30,7 +31,10 @@ const lastOrders = new Map();
 
 export default function QuizGame() {
   const { landId, levelId } = useParams();
-  const paused = usePlayPaused();
+  const screenPaused = usePlayPaused();
+  const [report, setReport] = useState(null);
+  const [reported, setReported] = useState({});
+  const paused = screenPaused || Boolean(report);
   const pauseRef = useRef(paused);
   pauseRef.current = paused;
   const waiting = useRef([]);
@@ -77,9 +81,9 @@ export default function QuizGame() {
   } = useGame();
   const { isMuted, stopSpeech, speakText, playSound, speakUKEnglish, speakMalayalam } = useSound();
 
-  const extra = extraLevel(levelId);
+  const extra = levelId === EXTRA;
   const levelNumber = parseInt(levelId, 10);
-  const levelCount = getLevelCount(landId, extra);
+  const levelCount = getLevelCount(landId);
   const quizMedium = landId === 'english' ? 'english' :
     landId === 'malayalam' && !extra ? 'malayalam' : medium;
   const [levelData, setLevelData] = useState(null);
@@ -353,11 +357,11 @@ export default function QuizGame() {
         practiceLocked.current = false;
         if (isEnglish) {
           speakUKEnglish(
-            'You must answer all questions correctly to complete this level! Let us solve the remaining questions.'
+            'You must answer all questions correctly to finish! Let us solve the remaining questions.'
           );
         } else {
           speakMalayalam(
-            'ഈ ലെവൽ പൂർത്തിയാക്കാൻ എല്ലാ ചോദ്യങ്ങൾക്കും ശരിയായ ഉത്തരം നൽകണം! തെറ്റിയ ചോദ്യങ്ങൾ ശരിയുത്തരം നൽകി പൂർത്തിയാക്കൂ.'
+            'കളി പൂർത്തിയാക്കാൻ എല്ലാ ചോദ്യങ്ങൾക്കും ശരിയായ ഉത്തരം നൽകണം! തെറ്റിയ ചോദ്യങ്ങൾ ശരിയുത്തരം നൽകി പൂർത്തിയാക്കൂ.'
           );
         }
       } else {
@@ -381,13 +385,14 @@ export default function QuizGame() {
 
     if (isEnglish) {
       speakUKEnglish(
-        `Congratulations ${name || 'champion'}! You have answered all questions correctly and completed this level!`
+        `Congratulations ${name || 'champion'}! You have answered all questions correctly and finished!`
       );
     } else {
-      speakMalayalam(`അഭിനന്ദനങ്ങൾ ${name || 'കൂട്ടുകാരാ'}! നിങ്ങൾ ഈ ലെവൽ വിജയകരമായി പൂർത്തിയാക്കി!`);
+      speakMalayalam(`അഭിനന്ദനങ്ങൾ ${name || 'കൂട്ടുകാരാ'}! എല്ലാ ഉത്തരങ്ങളും ശരിയായി!`);
     }
 
-    completeLevel(landId, extra ? levelNumber : levelId, extra ? landId : unitProgressKey(landId));
+    if (extra) addXp(50);
+    else completeLevel(landId, levelId, unitProgressKey(landId));
   };
 
   const handleReturnNavigation = () => {
@@ -400,8 +405,8 @@ export default function QuizGame() {
 
   const handleGoToNextLevel = () => {
     const nextLevel = levelNumber + 1;
-    if (nextLevel <= levelCount && !isDaily) {
-      travel(extra ? levelTarget(landId, nextLevel) : nextLevel);
+    if (!extra && !isDaily && nextLevel <= levelCount) {
+      travel(nextLevel);
     } else {
       handleReturnNavigation();
     }
@@ -455,6 +460,18 @@ export default function QuizGame() {
     } else if (!remaining.length) triggerLevelVictory();
   }
 
+  function flag(q) {
+    const english = quizMedium === 'english' && q.language !== 'ml';
+    return <ReportButton english={english} sent={reported[q.id]}
+      onClick={() => {
+        const ticket = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+        setReport({question:q, subject:landId, round:levelId, number:levelData.questions.indexOf(q)+1,
+          language:english?'en':'ml',ticket});
+      }} />;
+  }
+  const reportDialog = report && <QuestionReport report={report} paused={screenPaused}
+    onClose={()=>setReport(null)} onSent={(id,status)=>setReported(prev=>({...prev,[id]:status}))} />;
+
   if (practice) {
     const hint = learningNote(practiceQuestion, isEnglish);
     return <main ref={quizStart} className="energy-review" lang={isEnglish ? 'en' : 'ml'}><section className="energy-lesson">
@@ -468,27 +485,30 @@ export default function QuizGame() {
       <div className="study-question" inert={practiceResult ? '' : undefined}>
         <h3>{practiceQuestion.text || practiceQuestion.instruction || practiceQuestion.title}</h3>
         <ShapeDiagram question={practiceQuestion} english={isEnglish} />
+        {flag(practiceQuestion)}
         <InteractiveQuestionRenderer key={practiceQuestion.id + ':' + practiceAttempt}
           question={view} isEnglish={isEnglish} selectedOption={practiceChoice}
           result={practiceResult} disabled={Boolean(practiceResult)} onAnswer={checkPractice} />
       </div>
       {practiceResult && (
         <AnswerFeedback avatar={avatar} english={isEnglish} question={practiceQuestion}
-          result={practiceResult} energy={energy} practice onContinue={continuePractice} />
+          result={practiceResult} energy={energy} practice reportButton={flag(practiceQuestion)} onContinue={continuePractice} />
       )}
+      {reportDialog}
     </section></main>;
   }
 
   if (completed) {
     const nextLevel = levelNumber + 1;
-    const hasNextLevel = nextLevel <= levelCount && !isDaily;
+    const hasNextLevel = !extra && !isDaily && nextLevel <= levelCount;
 
     return (
       <div lang={isEnglish ? 'en' : 'ml'} ref={quizStart} className="quest-finish">
-        <QuestResult landId={landId} level={extra ? levelNumber : levelId} english={isEnglish} xp={totalXpGained + 50}
+        <QuestResult landId={landId} level={levelId} english={isEnglish} xp={totalXpGained + 50}
           count={levelData?.questions.length || 0} next={hasNextLevel ? nextLevel : null}
           onNext={handleGoToNextLevel} onBack={handleReturnNavigation} onReview={()=>setShowWorksheet(true)}/>
         {transition}
+        {reportDialog}
 
         {/* Printable Revision Worksheet Modal */}
         <AnimatePresence>
@@ -579,6 +599,7 @@ export default function QuizGame() {
                                 {q.explanation}
                               </p>
                             )}
+                            {flag(q)}
                           </div>
                         </div>
                       );
@@ -736,6 +757,7 @@ export default function QuizGame() {
             {currentQuestion.instruction || currentQuestion.title || currentQuestion.text}
           </h2>
           <ShapeDiagram question={currentQuestion} english={isEnglish} />
+          {flag(currentQuestion)}
         </div>
 
         {/* Dynamic Multi-Format Interactive Question Engine */}
@@ -752,8 +774,9 @@ export default function QuizGame() {
         </div>
       </div>
 
+      {reportDialog}
       {result && (
-        <AnswerFeedback avatar={avatar} english={isEnglish} question={currentQuestion}
+        <AnswerFeedback reportButton={flag(currentQuestion)} avatar={avatar} english={isEnglish} question={currentQuestion}
           result={result} xp={earnedXp} fast={fastAnswerBonus} energy={energy}
           onContinue={showExplanation ? continueAfterMiss : undefined} />
       )}

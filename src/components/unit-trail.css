@@ -21,8 +21,7 @@
   gap: 16px;
   margin: 22px 0;
 }
-.unit-groups section,
-.unit-extras {
+.unit-groups section {
   background: #fff;
   border-radius: 22px;
   border: 1px solid #e3dfed;
@@ -73,10 +72,41 @@
 .unit-groups button:enabled:hover {
   background: #f8f6ff;
 }
-.unit-extras summary {
-  padding: 17px;
-  cursor: pointer;
+.unit-extra {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+  min-height: 44px;
+  padding: 9px 14px;
+  background: #ffffffdc;
+  color: #482f82;
+  border: 1px solid #55348633;
+  border-radius: 14px;
+  box-shadow: 0 3px #55348620;
   font-weight: 800;
+}
+.unit-extra svg {
+  flex: none;
+}
+.unit-extra:hover {
+  background: white;
+}
+@media (max-width: 500px) {
+  .unit-trail .camp-cover {
+    grid-template-columns: minmax(0, 2fr) 1fr;
+  }
+  .unit-trail .camp-cover > div {
+    padding: 16px 10px 19px 16px;
+  }
+  .unit-trail .camp-play,
+  .unit-extra {
+    width: 100%;
+    justify-content: center;
+    padding: 10px 6px;
+    font-size: 0.95rem;
+  }
 }
 .unit-diagram {
   display: block;

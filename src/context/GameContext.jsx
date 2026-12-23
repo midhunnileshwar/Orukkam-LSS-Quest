@@ -1,4 +1,4 @@
-import { getLevelCount, unitProgressKey } from '../data/questions';
+import { getLevelCount } from '../data/questions';
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { withParentPin, PARENT_KEY, CLOCK_KEY } from '../utils/familyControls';
 import { normalizeEnergy, MAX_ENERGY } from '../utils/energy';
@@ -163,7 +163,7 @@ const GameSession = ({ children, initialLearnerPath, resetProfile }) => {
     currentLandProgress[levelId] = 'completed';
 
     const nextLevel = parseInt(levelId) + 1;
-    if (nextLevel <= getLevelCount(landId, progressId !== unitProgressKey(landId)) && currentLandProgress[nextLevel] !== 'completed') {
+    if (nextLevel <= getLevelCount(landId) && currentLandProgress[nextLevel] !== 'completed') {
       currentLandProgress[nextLevel] = 'current';
     }
 

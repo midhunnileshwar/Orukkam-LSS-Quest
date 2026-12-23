@@ -6,9 +6,8 @@ import { malayalam } from './unit1/malayalam';
 
 export const firstUnits = { maths, evs, malayalam };
 export const unitProgressKey = land => firstUnits[land] ? land + '-unit1' : land;
-export const extraLevel = level => String(level).endsWith('-extra');
-export const levelTarget = (land, level) => firstUnits[land] ? level + '-extra' : level;
-
+export const EXTRA = 'extra';
+export const levelTarget = (land, level) => firstUnits[land] ? EXTRA : level;
 // Supports both Malayalam Medium and English Medium
 
 const original = {
@@ -844,12 +843,12 @@ export const extraPractice = Object.fromEntries(Object.keys(firstUnits).map(id =
 export const QUESTIONS_DATA = { ...original, ...firstUnits };
 
 // Helper to get custom questions saved by teachers in localStorage
-const getCustomQuestions = (landId, levelId) => {
+const customSets = landId => {
   try {
     const raw = localStorage.getItem('orukkam_custom_questions');
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return parsed[landId]?.[levelId] || null;
+    return parsed[landId] || null;
   } catch (e) {
     console.error('Failed to read custom questions', e);
     return null;
@@ -922,13 +921,24 @@ export const getQuestionsForLevel = (landId, levelId, medium = 'malayalam') => {
     return getDailyMixQuestions(isEnglish);
   }
 
-  // Existing teacher assignments and previous general practice stay on the extra trail.
-  const extra = extraLevel(levelId);
-  if (extra) levelId = parseInt(levelId, 10);
-  const custom = (extra || !firstUnits[landId]) && getCustomQuestions(landId, levelId);
-  if (custom) return custom;
+  if (firstUnits[landId] && levelId === EXTRA) {
+    // The numbered slots are only for importing sets. Every question plays in one pool.
+    const sets = [...Object.values(extraPractice[landId]), ...Object.values(customSets(landId) || {})];
+    const pool = new Map();
+    for (const set of sets) {
+      for (const q of set?.questions || []) if (q?.id && !pool.has(q.id)) pool.set(q.id, q);
+    }
+    const questions = Array.from(pool.values());
+    for (let i = questions.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [questions[i], questions[j]] = [questions[j], questions[i]];
+    }
+    return localizeLevelData({ title: 'എക്സ്ട്രാ ചോദ്യങ്ങൾ', titleEn: 'Extra questions', questions }, isEnglish);
+  }
 
-  const landData = extra ? extraPractice[landId] : QUESTIONS_DATA[landId];
+  const custom = !firstUnits[landId] && customSets(landId)?.[levelId];
+  if (custom) return custom;
+  const landData = QUESTIONS_DATA[landId];
   if (!landData) return null;
 
   if (landData[levelId]) {
@@ -956,5 +966,5 @@ export const getQuestionsForLevel = (landId, levelId, medium = 'malayalam') => {
   return null;
 };
 
-export const getLevelCount = (landId, extra = false) => !extra && (firstUnits[landId] || landId === 'english')
+export const getLevelCount = landId => (firstUnits[landId] || landId === 'english')
   ? Object.keys(QUESTIONS_DATA[landId]).length : 10;

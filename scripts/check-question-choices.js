@@ -19,10 +19,25 @@ const bank = [...Object.values(QUESTIONS_DATA), ...Object.values(extraPractice)]
 globalThis.localStorage = { getItem: () => null };
 for (const subject of ['malayalam', 'evs', 'maths']) {
   assert.equal(getLevelCount(subject), 20);
-  assert.equal(getLevelCount(subject, true), 10);
+  assert.equal(levelTarget(subject, 1), levelTarget(subject, 10));
   assert.notEqual(unitProgressKey(subject), subject);
   const previous = getQuestionsForLevel(subject, levelTarget(subject, 1));
-  assert.equal(previous.questions[0].id, extraPractice[subject][1].questions[0].id);
+  const expected = Object.values(extraPractice[subject]).flatMap((level) =>
+    level.questions.map((q) => q.id)
+  );
+  assert.deepEqual(previous.questions.map((q) => q.id).sort(), expected.sort());
+  assert.equal(previous.title, 'എക്സ്ട്രാ ചോദ്യങ്ങൾ');
+  globalThis.localStorage.getItem = () =>
+    JSON.stringify({
+      [subject]: { 1: { questions: [{ id: 'custom' }] }, 9: { questions: [{ id: 'late' }] } },
+    });
+  const pooled = getQuestionsForLevel(subject, 'extra', 'english');
+  assert.equal(pooled.title, 'Extra questions');
+  assert.deepEqual(
+    pooled.questions.map((q) => q.id).sort(),
+    [...expected, 'custom', 'late'].sort()
+  );
+  globalThis.localStorage.getItem = () => null;
   const ids = new Set();
   const prompts = { malayalam: new Set(), english: new Set() };
   for (let i = 1; i <= 20; i++) {

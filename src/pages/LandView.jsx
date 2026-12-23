@@ -1,4 +1,4 @@
-import { firstUnits, getLevelCount, unitProgressKey, levelTarget } from '../data/questions';
+import { firstUnits, getLevelCount, unitProgressKey } from '../data/questions';
 import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -22,11 +22,8 @@ export default function LandView() {
   });
 
   if (firstUnits[landId]) {
-    const extra = Array.from({ length: getLevelCount(landId, true) }, (_, i) => ({ id: i + 1, status: getLevelStatus(landId, i + 1) }));
     return <>
-      <UnitTrail land={landId} levels={levels} english={isEnglish} onBack={() => navigate('/map')} onPlay={travel}>
-        <SubjectTrail levels={extra} landId={landId} english={isEnglish} onPlay={id => travel(levelTarget(landId, id))} />
-      </UnitTrail>
+      <UnitTrail land={landId} levels={levels} english={isEnglish} onBack={() => navigate('/map')} onPlay={travel} />
       {transition}
     </>;
   }

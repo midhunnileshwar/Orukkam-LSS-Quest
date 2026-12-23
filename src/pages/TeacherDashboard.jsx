@@ -19,6 +19,7 @@ import {
   validateSheetUrl,
   sha256,
 } from '../utils/security';
+import { firstUnits } from '../data/questions';
 import { publishLevelUpdate } from '../services/contentSync';
 
 const SUBJECTS = [
@@ -36,6 +37,7 @@ export default function TeacherDashboard() {
 
   // Selected subject & level to import into
   const [targetLand, setTargetLand] = useState('malayalam');
+  const pooled = Boolean(firstUnits[targetLand]);
   const [targetLevel, setTargetLevel] = useState('1');
 
   // Smart Paste State
@@ -160,7 +162,7 @@ Expl: മഹാത്മാ ഗാന്ധിയാണ് രാഷ്ട്ര
 
     try {
       const levelPayload = {
-        title: `അധ്യാപക ചോദ്യങ്ങൾ (Level ${targetLevel})`,
+        title: pooled ? 'എക്സ്ട്രാ ചോദ്യങ്ങൾ' : `അധ്യാപക ചോദ്യങ്ങൾ (Level ${targetLevel})`,
         questions: parsedQuestions,
       };
 
@@ -336,7 +338,7 @@ Expl: മഹാത്മാ ഗാന്ധിയാണ് രാഷ്ട്ര
 
             <div className="flex items-center space-x-3">
               <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                {['maths', 'evs', 'malayalam'].includes(targetLand) ? 'കൂടുതൽ പരിശീലനം (Extra practice)' : 'ലെവൽ (Level)'}
+                {pooled ? 'എക്സ്ട്രാ ചോദ്യങ്ങൾ (Extra questions)' : 'ലെവൽ (Level)'}
               </label>
               <select
                 value={targetLevel}
@@ -345,7 +347,7 @@ Expl: മഹാത്മാ ഗാന്ധിയാണ് രാഷ്ട്ര
               >
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
                   <option key={num} value={num}>
-                    Level {num}
+                    {pooled ? 'Set' : 'Level'} {num}
                   </option>
                 ))}
               </select>
@@ -400,7 +402,7 @@ Expl: മഹാത്മാ ഗാന്ധിയാണ് രാഷ്ട്ര
                       തയ്യാറായ ചോദ്യങ്ങൾ (Parsed Preview: {parsedQuestions.length})
                     </h3>
                     <span className="text-xs text-indigo-400 font-bold">
-                      Target: {SUBJECTS.find((s) => s.id === targetLand)?.name} • Level{' '}
+                      Target: {SUBJECTS.find((s) => s.id === targetLand)?.name} • {pooled ? 'Set' : 'Level'}{' '}
                       {targetLevel}
                     </span>
                   </div>

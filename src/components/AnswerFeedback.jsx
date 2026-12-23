@@ -60,6 +60,7 @@ export default function AnswerFeedback({
   energy,
   practice = false,
   onContinue,
+  reportButton,
 }) {
   const card = useRef(null);
   const correct = result === 'correct';
@@ -144,6 +145,7 @@ export default function AnswerFeedback({
             <ActionIcon size={20} />
           </button>
         )}
+        {reportButton}
       </section>
     </div>
   );
