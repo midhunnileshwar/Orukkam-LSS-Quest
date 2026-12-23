@@ -465,7 +465,7 @@ export default function QuizGame() {
     return <ReportButton english={english} sent={reported[q.id]}
       onClick={() => {
         const ticket = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
-        setReport({question:q, subject:landId, round:levelId, number:levelData.questions.indexOf(q)+1,
+        setReport({question:q, choices:q === visibleQuestion ? view?.options : q.options, subject:landId, round:levelId, number:levelData.questions.indexOf(q)+1,
           language:english?'en':'ml',ticket});
       }} />;
   }

@@ -2,16 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Flag, CircleCheck, Clock, X, Send } from 'lucide-react';
 import { questionNarration } from '../utils/narration';
-import { canDeliver, downloadReport, sendReport } from '../services/questionReports';
+import { downloadReport, sendReport } from '../services/questionReports';
 import './question-report.css';
 
 const reasons = [
-  ['answer', 'Wrong answer key', 'ശരിയുത്തരം തെറ്റാണ്'],
-  ['question', 'Question is unclear or incorrect', 'ചോദ്യത്തിൽ പിശകുണ്ട്'],
+  ['question', 'Wrong or unclear question', 'ചോദ്യത്തിൽ പിശകുണ്ട്'],
   ['options', 'Problem with the choices', 'ഓപ്ഷനുകളിൽ പിശകുണ്ട്'],
-  ['language', 'Spelling or translation', 'അക്ഷരത്തെറ്റ് / പരിഭാഷ'],
-  ['media', 'Picture or sound', 'ചിത്രം / ശബ്ദം'],
-  ['other', 'Something else', 'മറ്റൊരു പ്രശ്നം'],
+  ['answer', 'Wrong answer key', 'ശരിയുത്തരം തെറ്റാണ്'],
 ];
 
 export function ReportButton({ english, sent, onClick }) {
@@ -41,12 +38,14 @@ export function ReportButton({ english, sent, onClick }) {
 
 export function QuestionReport({ report, paused, onClose, onSent }) {
   const dialog = useRef(null);
+  const [option, choose] = useState('');
   const [reason, select] = useState('');
   const [status, setStatus] = useState('ready');
   const busy = status === 'sending';
   const queued = status === 'queued';
   const en = report.language === 'en';
-  const { question, number } = report;
+  const { question, number, choices } = report;
+  const issue = reason === 'options' && option ? 'options_' + option : reason;
   useEffect(() => {
     const box = dialog.current;
     if (!paused) box.showModal();
@@ -57,7 +56,7 @@ export function QuestionReport({ report, paused, onClose, onSent }) {
     if (!reason || busy || status === 'sent') return;
     setStatus('sending');
     try {
-      const outcome = await sendReport(report, reason);
+      const outcome = await sendReport(report, issue);
       setStatus(outcome);
       onSent(question.id, outcome);
     } catch {
@@ -103,8 +102,8 @@ export function QuestionReport({ report, paused, onClose, onSent }) {
           <p>
             {queued
               ? en
-                ? 'Not sent yet. Orukkam will retry when reporting is available and you open the app online.'
-                : 'റിപ്പോർട്ട് ഇതുവരെ അയച്ചിട്ടില്ല. സൗകര്യം ലഭ്യമായ ശേഷം ഓൺലൈനിൽ ഒരുക്കം തുറക്കുമ്പോൾ വീണ്ടും ശ്രമിക്കും.'
+                ? 'Not sent yet. Orukkam will try again when you are online.'
+                : 'റിപ്പോർട്ട് ഇതുവരെ അയച്ചിട്ടില്ല. ഇന്റർനെറ്റ് ലഭിക്കുമ്പോൾ വീണ്ടും ശ്രമിക്കും.'
               : en
               ? 'Your report is in. We can now check this question.'
               : 'റിപ്പോർട്ട് ലഭിച്ചു. ഈ ചോദ്യം ഞങ്ങൾ പരിശോധിക്കാം.'}
@@ -113,7 +112,7 @@ export function QuestionReport({ report, paused, onClose, onSent }) {
             <button
               type="button"
               className="report-question mb-3"
-              onClick={() => downloadReport(report, reason)}
+              onClick={() => downloadReport(report, issue)}
             >
               {en ? 'Save CSV copy' : 'CSV പകർപ്പ് എടുക്കാം'}
             </button>
@@ -142,6 +141,22 @@ export function QuestionReport({ report, paused, onClose, onSent }) {
                 {en ? english : ml}
               </label>
             ))}
+            {reason === 'options' && choices?.length > 0 && (
+              <select
+                aria-label={en ? 'Which option?' : 'ഏത് ഓപ്ഷൻ?'}
+                value={option}
+                onChange={(event) => choose(event.target.value)}
+              >
+                <option value="">
+                  {en ? 'Which option? (optional)' : 'ഏത് ഓപ്ഷൻ? (വേണമെങ്കിൽ)'}
+                </option>
+                {choices.map((item, index) => (
+                  <option key={index} value={question.options.indexOf(item) + 1}>
+                    {item.text || item}
+                  </option>
+                ))}
+              </select>
+            )}
           </fieldset>
           <p>
             {en ? 'Your name and score stay on this device.' : 'നിന്റെ പേരും സ്കോറും അയയ്ക്കില്ല.'}
@@ -155,11 +170,7 @@ export function QuestionReport({ report, paused, onClose, onSent }) {
           )}
           <button className="report-send" type="submit" disabled={busy || !reason}>
             <Send size={17} />
-            {!canDeliver
-              ? en
-                ? 'Save to send later'
-                : 'പിന്നീട് അയയ്ക്കാൻ സേവ് ചെയ്യാം'
-              : busy
+            {busy
               ? en
                 ? 'Sending…'
                 : 'അയയ്ക്കുന്നു…'

@@ -1,5 +1,6 @@
-const endpoint = import.meta.env.VITE_REPORT_URL;
-export const canDeliver = Boolean(endpoint);
+const endpoint =
+  import.meta.env.VITE_REPORT_URL ||
+  'https://orukkam-question-reports.basicice128.chatgpt.site/api/report';
 const prefix = 'orukkam_report_';
 const pending = new Set();
 
@@ -15,7 +16,9 @@ function fields({ question, subject, round, number, language, reason, ticket, re
     number < 1 ||
     number > 10000 ||
     !['ml', 'en'].includes(language) ||
-    !['question', 'answer', 'options', 'language', 'media', 'other'].includes(reason) ||
+    typeof reason !== 'string' ||
+    (!['question', 'answer', 'options', 'language', 'media', 'other'].includes(reason) &&
+      !/^options_[1-9][0-9]?$/.test(reason)) ||
     typeof ticket !== 'string' ||
     !/^[0-9a-f]{32}$/.test(ticket) ||
     typeof release !== 'string' ||
@@ -26,7 +29,7 @@ function fields({ question, subject, round, number, language, reason, ticket, re
 }
 
 async function deliver(data) {
-  if (!endpoint || pending.has(data.ticket)) return false;
+  if (pending.has(data.ticket)) return false;
   pending.add(data.ticket);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
@@ -75,7 +78,6 @@ export async function sendReport(report, reason) {
 }
 
 export function startReportSync() {
-  if (!endpoint) return;
   let syncing = false;
   async function sync() {
     if (syncing || document.hidden || !navigator.onLine) return;
